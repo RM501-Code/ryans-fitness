@@ -339,7 +339,7 @@ const thou=n=>Math.round(n).toLocaleString('en-GB');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const mean=a=>a.reduce((s,x)=>s+x,0)/a.length;
 // one-off swaps: date -> weekday whose plan to use (office-day changes)
-const SWAP={'2026-12-02':4,'2026-12-03':3,'2026-12-08':3,'2026-12-09':2};
+const SWAP={'2026-12-01':4,'2026-12-03':2,'2026-12-08':3,'2026-12-09':2};
 const planDow=k=>SWAP[k]!=null?SWAP[k]:pd(k).getDay();
 const planFor=k=>PLAN[planDow(k)];
 const stepsT=k=>planFor(k).run?8000:10000;
