@@ -318,7 +318,7 @@ ck:w(`<path d="M4 76h76" ${F}/><rect x="14" y="64" width="46" height="10" rx="5"
 }})();
 const SUPPS=[['elec','Electrolyte'],['creat','Creatine'],['vitd','Vitamin D'],['mag','Magnesium']];
 const ELEC_DAYS=[1,3,6,0];
-const suppsFor=k=>SUPPS.filter(([f])=>f!=='elec'||ELEC_DAYS.includes(planDow(k)));
+const suppsFor=k=>SUPPS.filter(([f])=>{if(f!=='elec')return true;const p=DATE_PLAN[k];return p?!!(p.run||p.sport):ELEC_DAYS.includes(planDow(k))});
 
 /* ---------- dates ---------- */
 const pad=n=>String(n).padStart(2,'0');
@@ -342,8 +342,18 @@ const mean=a=>a.reduce((s,x)=>s+x,0)/a.length;
 // one-off swaps: date -> weekday whose plan to use (office-day changes)
 const SWAP={'2026-12-01':4,'2026-12-03':2,'2026-12-08':3,'2026-12-09':2};
 const planDow=k=>SWAP[k]!=null?SWAP[k]:pd(k).getDay();
-const planFor=k=>PLAN[planDow(k)];
-const stepsT=k=>planFor(k).run?8000:10000;
+// one-off custom days: full plan for that date
+const DATE_PLAN={
+  '2026-12-07':{steps:8000,note:'Rest · full physio'},
+  '2026-12-08':{run:'Tempo run',gym:'Legs',note:'Run ~5:30/km first · Leg Press first, light RDLs, hip thrusts back in'},
+  '2026-12-09':{steps:10000,note:'Full rest · steps and physio only'},
+  '2026-12-10':{run:'Charity 5k',note:'Easy means easy — don’t race it, Saturday is the check'},
+  '2026-12-11':{gym:'Upper',note:'Pull-ups first'},
+  '2026-12-12':{run:'parkrun',note:'Controlled 5:10–5:15/km · caffeine test'},
+  '2026-12-13':{gym:'Pull',sport:'Football'}
+};
+const planFor=k=>DATE_PLAN[k]||PLAN[planDow(k)];
+const stepsT=k=>{const p=planFor(k);return p.steps||(p.run?8000:10000)};
 const planName=k=>{const p=planFor(k);return [p.run,p.gym].filter(Boolean).join(' + ')||'Rest day'};
 
 /* ---------- storage ---------- */
@@ -451,6 +461,7 @@ const yn=v=>v?'✓':'✗';
 function dailyReport(k){
   const r=rec(k),p=planFor(k),rel=RELAX.has(k),sc=scoreOf(k,r);
   const L=[`Daily Evening Check-In (${fmtD(k)} – ${planName(k)}${rel?', relaxed day':''})`];
+  if(p.note)L.push(`Plan: ${p.note}`);
   L.push(`Morning Weight: ${r.w?f1(r.w)+'kg':'not logged'}`);
   L.push(`Morning Body Fat: ${r.bf?f1(r.bf)+'%':'not logged'}`);
   if(r.waist||pd(k).getDay()===1){const lw=pts('waist').filter(x=>x.k<k).pop();L.push(`Waist: ${r.waist?r.waist+'in'+(lw?` (${sgn(r.waist-lw.v,x=>x.toFixed(2))}in vs ${fmtS(lw.k)})`:''):'not logged'}`)}
@@ -626,7 +637,7 @@ function rToday(){
   let h=`<div class="view">
   <div class="hdr"><div><div class="eyebrow">${isT?fmtD(k):(diffD(k,t)===1?'Yesterday':'Catching up')}</div><h1>${isT?'Today':fmtD(k)}</h1></div>
     <div class="daynav"><button class="navb" data-nav="-1" aria-label="Previous day">${IC.chev}</button><button class="navb" data-nav="1" aria-label="Next day" ${isT?'disabled':''}>${IC.chevR}</button></div></div>
-  <div style="padding:0 4px 12px;display:flex;gap:8px;flex-wrap:wrap"><span class="pill">${planName(k)}</span>${rel?'<span class="pill relax">Relaxed day</span>':''}${!isT?`<button class="pill" data-nav="today" style="color:var(--blue)">Jump to today</button>`:''}</div>
+  <div style="padding:0 4px 12px;display:flex;gap:8px;flex-wrap:wrap"><span class="pill">${planName(k)}</span>${rel?'<span class="pill relax">Relaxed day</span>':''}${!isT?`<button class="pill" data-nav="today" style="color:var(--blue)">Jump to today</button>`:''}${p.note?`<div class="small muted" style="width:100%;padding:2px 2px 0">${esc(p.note)}</div>`:''}</div>
   ${showMonthly()?monthlyCard():''}
   <div class="card score" id="score">${scoreHTML(k)}</div>
 
