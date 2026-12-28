@@ -528,17 +528,17 @@ const app=document.getElementById('app');
 /* ---------- TODAY: task model ---------- */
 function tasks(k){
   const r=rec(k),p=planFor(k),rel=RELAX.has(k),L=[];
-  L.push({id:'weigh',kind:'weigh',title:'Morning weigh-in',sub:r.w?`${f1(r.w)}kg${r.bf?' · '+f1(r.bf)+'%':''}${r.waist?' · '+r.waist+'in':''}`:'Weight and body fat from Renpho',done:r.w>0});
+  L.push({id:'weigh',cat:'body',kind:'weigh',title:'Morning weigh-in',sub:r.w?`${f1(r.w)}kg${r.bf?' · '+f1(r.bf)+'%':''}${r.waist?' · '+r.waist+'in':''}`:'Weight and body fat from Renpho',done:r.w>0});
   ['run','gym'].forEach(f=>{if(!p[f])return;
-    if(isSkip(r,f))L.push({id:f,kind:'skipped',title:p[f],sub:`Skipped · ${r.skip[f]} · not scored`,done:true});
-    else L.push({id:f,kind:'toggle',title:p[f],sub:f==='run'?'Run':'Gym · RepCount',done:!!r[f]})});
-  L.push({id:'steps',kind:'num',f:'steps',title:'Steps',sub:`Target ${thou(stepsT(k))}`,unit:'',mode:'numeric',done:(r.steps||0)>=stepsT(k)});
-  if(!rel){const over=r.kcal>T.kcal;L.push({id:'kcal',kind:'num',f:'kcal',title:'Calories',sub:over?`Over by ${thou(r.kcal-T.kcal)}`:`Max ${thou(T.kcal)}`,unit:'kcal',mode:'numeric',done:r.kcal>0&&!over,miss:over})}
-  L.push({id:'protein',kind:'num',f:'protein',title:'Protein',sub:`Target ${T.protein}g+`,unit:'g',mode:'numeric',done:(r.protein||0)>=T.protein});
-  L.push({id:'water',kind:'num',f:'water',title:'Water',sub:`Target ${T.water}L`,unit:'L',mode:'decimal',done:(r.water||0)>=T.water});
+    if(isSkip(r,f))L.push({id:f,cat:'activity',kind:'skipped',title:p[f],sub:`Skipped · ${r.skip[f]} · not scored`,done:true});
+    else L.push({id:f,cat:'activity',kind:'toggle',title:p[f],sub:f==='run'?'Run':'Gym · RepCount',done:!!r[f]})});
+  L.push({id:'steps',cat:'activity',kind:'num',f:'steps',title:'Steps',sub:`Target ${thou(stepsT(k))}`,unit:'',mode:'numeric',done:(r.steps||0)>=stepsT(k)});
+  if(!rel){const over=r.kcal>T.kcal;L.push({id:'kcal',cat:'food',kind:'num',f:'kcal',title:'Calories',sub:over?`Over by ${thou(r.kcal-T.kcal)}`:`Max ${thou(T.kcal)}`,unit:'kcal',mode:'numeric',done:r.kcal>0&&!over,miss:over})}
+  L.push({id:'protein',cat:'food',kind:'num',f:'protein',title:'Protein',sub:`Target ${T.protein}g+`,unit:'g',mode:'numeric',done:(r.protein||0)>=T.protein});
+  L.push({id:'water',cat:'food',kind:'num',f:'water',title:'Water',sub:`Target ${T.water}L`,unit:'L',mode:'decimal',done:(r.water||0)>=T.water});
   const sf=suppsFor(k),taken=sf.filter(([f])=>r[f]).length;
-  L.push({id:'supps',kind:'supps',title:'Supplements',sub:`${taken} of ${sf.length} taken`,done:suppOK(k,r)});
-  if(!rel){const ok=zeroOK(r);L.push({id:'zero',kind:'zero',title:'Zero list',sub:ok?(r.zeroConf?'Intact':'Confirm tonight'):(r.alcohol>0&&!r.zeroBroken?'Broken by alcohol':'Broken'+(r.zeroWhat?' · '+r.zeroWhat:'')),done:ok&&!!r.zeroConf,miss:!ok})}
+  L.push({id:'supps',cat:'supps',kind:'supps',title:'Taken today',sub:`${taken} of ${sf.length} taken`,done:suppOK(k,r)});
+  if(!rel){const ok=zeroOK(r);L.push({id:'zero',cat:'food',kind:'zero',title:'Zero list',sub:ok?(r.zeroConf?'Intact':'Confirm tonight'):(r.alcohol>0&&!r.zeroBroken?'Broken by alcohol':'Broken'+(r.zeroWhat?' · '+r.zeroWhat:'')),done:ok&&!!r.zeroConf,miss:!ok})}
   return L;
 }
 const entL=(f,l,u)=>{const v=rec(view.day)[f];return `<label><span class="lbl">${l}</span><span class="ent"><input data-f="${f}" inputmode="decimal" enterkeyhint="done" autocomplete="off" placeholder="0.0" value="${v>0?v:''}"><span class="u">${u}</span></span></label>`};
@@ -566,19 +566,19 @@ function rToday(){
       <div class="mid"><div class="t56 num" id="hleft">${todo.length}</div><div class="t14" style="color:rgba(255,255,255,.78)" id="hlab">${todo.length===1?'task left':'tasks left'}</div></div></div>
       <div class="chips"><span class="chip">${esc(planName(k))}</span><span class="chip num" id="hscore">Score ${sc.pct}% · aim 85%</span>${rel?'<span class="chip">Relaxed day</span>':''}${r.closed?'<span class="chip">Day closed</span>':''}${!isT?'<button class="chip" data-nav="today">Back to today</button>':''}</div>
       ${p.note?`<div class="hnote">${esc(p.note)}</div>`:''}</div>`);
+  const sec=(title,items,extra='')=>{const left=items.filter(x=>!x.done&&!x.miss).length,ord=[...items.filter(x=>!x.done&&!x.miss),...items.filter(x=>x.done||x.miss)];
+    return `<div class="sec"><h2>${title}</h2><span class="r num">${items.length?(left?left+' left':'Done'):''}</span></div><div class="boxes">${ord.map(x=>itemHTML(x,k)).join('')}${extra}</div>`};
+  const by=c=>ts.filter(x=>x.cat===c);
+  const box=inner=>`<div class="lg">${inner}</div>`;
   h+=`<div class="wrap"><div class="ambient" style="top:0"></div>
-    <div class="sec"><h2>To do</h2><span class="r num" id="sleft">${todo.length} left</span></div>
-    <div class="boxes">${todo.length?todo.map(x=>itemHTML(x,k)).join(''):`<div class="alldone"><div class="t20">All logged</div><div class="t14 c2 mt8">Close the day below to copy your report.</div></div>`}
-      ${canSkip?`<button class="skipbox" data-skip>Can’t train today? Skip a session</button>`:''}</div>
-    ${logged.length?`<div class="sec"><h2>Logged</h2><span class="r num">${logged.length}</span></div><div class="boxes">${logged.map(x=>itemHTML(x,k)).join('')}</div>`:''}
-    <div class="sec"><h2>Log</h2><span class="r">Not scored</span></div>
-    <div class="boxes">
-      ${p.sport?`<div class="lg"><div class="lgh"><span class="t">${esc(p.sport)}</span><span class="v">Optional</span></div><button class="pill ${r.sport?'on':''}" data-t="sport">${r.sport?'Done':'Mark done'}</button></div>`:''}
-      <div class="lg">${rate('sleep','Sleep last night',SLEEP_L)}</div>
-      <div class="lg">${rate('hunger','Hunger today',HUNGER_L)}</div>
-      <div class="lg"><div class="lgh" style="align-items:center;margin:0"><div><div class="t">Alcohol</div>${rel?'':'<div class="t14 c2">Any drink breaks the zero list</div>'}</div><div class="step"><button data-step="alcohol" data-d="-1" aria-label="One fewer drink">−</button><span class="n num">${r.alcohol||0}</span><button data-step="alcohol" data-d="1" aria-label="One more drink">+</button></div></div></div>
-      <div class="lg"><div class="lgh"><span class="t">Notes</span></div><textarea data-f="notes" data-text placeholder="Anything worth noting">${esc(r.notes||'')}</textarea></div>
-    </div>
+    ${sec('Body',by('body'))}
+    ${sec('Activity',by('activity'),(p.sport?box(`<div class="lgh"><span class="t">${esc(p.sport)}</span><span class="v">Optional · not scored</span></div><button class="pill ${r.sport?'on':''}" data-t="sport">${r.sport?'Done':'Mark done'}</button>`):'')+(canSkip?`<button class="skipbox" data-skip>Can’t train today? Skip a session</button>`:''))}
+    ${sec('Food &amp; drink',by('food'),box(`<div class="lgh" style="align-items:center;margin:0"><div><div class="t">Alcohol</div><div class="t14 c2">${rel?'Relaxed day':'Any drink breaks the zero list'}</div></div><div class="step"><button data-step="alcohol" data-d="-1" aria-label="One fewer drink">−</button><span class="n num">${r.alcohol||0}</span><button data-step="alcohol" data-d="1" aria-label="One more drink">+</button></div></div>`))}
+    ${sec('Supplements',by('supps'))}
+    <div class="sec"><h2>Recovery</h2><span class="r">Not scored</span></div>
+    <div class="boxes">${box(rate('sleep','Sleep last night',SLEEP_L))}${box(rate('hunger','Hunger today',HUNGER_L))}</div>
+    <div class="sec"><h2>Notes</h2></div>
+    <div class="boxes">${box(`<textarea data-f="notes" data-text placeholder="Anything worth noting">${esc(r.notes||'')}</textarea>`)}</div>
     <div class="mt32">${r.closed?`<button class="btn quiet" data-copy="daily">${IC.copy} Copy report again</button>`:`<button class="btn" data-closeday>${IC.copy} Close the day &amp; copy report</button>`}</div>
   </div>`;
   app.innerHTML=`<div class="view">${h}</div>`;
@@ -586,7 +586,7 @@ function rToday(){
 function updateLive(){
   if(view.tab!=='today')return;
   const k=view.day,ts=tasks(k),sc=scoreOf(k,rec(k)),left=ts.filter(x=>!x.done&&!x.miss).length,e=id=>document.getElementById(id);
-  if(e('hleft')){e('hleft').textContent=left;e('hlab').textContent=left===1?'task left':'tasks left';e('hscore').textContent=`Score ${sc.pct}% · aim 85%`;e('sleft').textContent=left+' left';e('hbar').setAttribute('stroke-dashoffset',RING_C*(1-Math.max(sc.pct,1)/100))}
+  if(e('hleft')){e('hleft').textContent=left;e('hlab').textContent=left===1?'task left':'tasks left';e('hscore').textContent=`Score ${sc.pct}% · aim 85%`;e('hbar').setAttribute('stroke-dashoffset',RING_C*(1-Math.max(sc.pct,1)/100))}
   ts.forEach(x=>{const row=app.querySelector(`[data-row="${x.id}"]`);if(!row)return;row.classList.toggle('done',x.done&&!x.miss);row.classList.toggle('miss',!!x.miss);const s=app.querySelector(`[data-s="${x.id}"]`);if(s)s.textContent=x.sub});
 }
 
