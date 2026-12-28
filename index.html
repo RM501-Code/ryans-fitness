@@ -32,11 +32,11 @@
   --sep:rgba(255,255,255,.07);--fill:rgba(255,255,255,.07);--heroGlow:rgba(147,51,234,.26);--heroGlow2:rgba(168,85,247,.10);
 }}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;background:var(--bg);color:var(--text);font:400 16px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%}
+html,body{margin:0;background:var(--bg);color:var(--text);font:400 16px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%;overflow-x:hidden}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
 input,textarea{font:inherit;color:inherit}
 .num{font-variant-numeric:tabular-nums}
-.app{max-width:560px;margin:0 auto;padding-bottom:calc(120px + env(safe-area-inset-bottom));position:relative}
+.app{max-width:560px;margin:0 auto;overflow-x:clip;padding-bottom:calc(120px + env(safe-area-inset-bottom));position:relative}
 .view{animation:fade .32s ease}
 @keyframes fade{from{opacity:0}to{opacity:1}}
 
@@ -47,9 +47,8 @@ input,textarea{font:inherit;color:inherit}
 .c2{color:var(--text2)}.c3{color:var(--text3)}.cA{color:var(--accText)}
 
 /* ===== hero (full bleed, behind status bar) ===== */
-.hero{position:relative;margin:0 calc(50% - 50vw);padding:calc(env(safe-area-inset-top) + 16px) 24px 32px;color:var(--text);overflow:hidden;isolation:isolate;
+.hero{position:relative;margin:0;padding:calc(env(safe-area-inset-top) + 16px) 24px 32px;color:var(--text);overflow:hidden;isolation:isolate;
   background:radial-gradient(70% 70% at 85% -10%,var(--heroGlow),transparent 70%),radial-gradient(60% 50% at 10% 0%,var(--heroGlow2),transparent 70%),var(--bg)}
-@media (min-width:600px){.hero{margin:0}}
 .hin{max-width:512px;margin:0 auto;position:relative}
 .hact{display:flex;justify-content:flex-end;gap:8px;min-height:48px}
 .htop{display:flex;justify-content:space-between;align-items:baseline;gap:16px;margin-top:24px}
