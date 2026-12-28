@@ -7,7 +7,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Ryan's Fitness">
-<meta name="theme-color" content="#120A20">
+<meta name="theme-color" content="#F6F4FA" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0D0A14" media="(prefers-color-scheme: dark)">
 <title>Ryan's Fitness</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon-v3.png">
@@ -20,7 +21,7 @@
   --shadow:0 8px 24px rgba(74,44,120,.10),0 1px 2px rgba(74,44,120,.06);
   --glass:rgba(255,255,255,.15);--glassEdge:rgba(255,255,255,.95);
   --sep:rgba(20,16,28,.08);--fill:rgba(20,16,28,.06);
-  --heroInk:#160C28;
+  --heroGlow:rgba(147,51,234,.14);--heroGlow2:rgba(168,85,247,.08);
 }
 @media (prefers-color-scheme:dark){:root{
   --bg:#0D0A14;--card:#17131F;--card2:#201A2B;
@@ -28,7 +29,7 @@
   --acc:#9333EA;--accText:#C084FC;--accSoft:rgba(168,85,247,.16);--glow:rgba(168,85,247,.22);
   --shadow:0 8px 24px rgba(5,3,10,.55),0 1px 2px rgba(5,3,10,.4);
   --glass:rgba(255,255,255,.10);--glassEdge:rgba(255,255,255,.24);
-  --sep:rgba(255,255,255,.07);--fill:rgba(255,255,255,.07);
+  --sep:rgba(255,255,255,.07);--fill:rgba(255,255,255,.07);--heroGlow:rgba(147,51,234,.26);--heroGlow2:rgba(168,85,247,.10);
 }}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--text);font:400 16px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%}
@@ -46,39 +47,33 @@ input,textarea{font:inherit;color:inherit}
 .c2{color:var(--text2)}.c3{color:var(--text3)}.cA{color:var(--accText)}
 
 /* ===== hero (full bleed, behind status bar) ===== */
-.hero{position:relative;min-height:46vh;margin:0 calc(50% - 50vw);padding:calc(env(safe-area-inset-top) + 16px) 24px 88px;color:#fff;overflow:hidden;isolation:isolate;
-  background:
-    radial-gradient(70% 55% at 12% 0%,rgba(192,132,252,.55),transparent 70%),
-    radial-gradient(55% 45% at 92% 30%,rgba(147,51,234,.40),transparent 72%),
-    radial-gradient(80% 60% at 40% 80%,rgba(88,28,135,.55),transparent 75%),
-    var(--heroInk)}
-@media (min-width:600px){.hero{margin:0;border-radius:0 0 32px 32px}}
-.hero .contours{position:absolute;inset:-10% -20% auto auto;width:130%;height:130%;z-index:-1;opacity:.35;pointer-events:none}
-.hero:after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:80px;background:linear-gradient(180deg,transparent,var(--bg));z-index:-1;pointer-events:none}
+.hero{position:relative;margin:0 calc(50% - 50vw);padding:calc(env(safe-area-inset-top) + 16px) 24px 32px;color:var(--text);overflow:hidden;isolation:isolate;
+  background:radial-gradient(70% 70% at 85% -10%,var(--heroGlow),transparent 70%),radial-gradient(60% 50% at 10% 0%,var(--heroGlow2),transparent 70%),var(--bg)}
+@media (min-width:600px){.hero{margin:0}}
 .hin{max-width:512px;margin:0 auto;position:relative}
-.htop{display:flex;justify-content:space-between;align-items:center;gap:16px;min-height:48px}
-.heb{font-size:14px;font-weight:600;color:rgba(255,255,255,.78);line-height:1.5}
-.htitle{font-size:28px;font-weight:800;line-height:1.1;margin:4px 0 0}
-.gbtn{width:48px;height:48px;border-radius:12px;display:grid;place-items:center;color:#fff;
-  background:rgba(255,255,255,.12);-webkit-backdrop-filter:blur(24px) saturate(160%);backdrop-filter:blur(24px) saturate(160%);border-top:1px solid rgba(255,255,255,.28)}
+.hact{display:flex;justify-content:flex-end;gap:8px;min-height:48px}
+.htop{display:flex;justify-content:space-between;align-items:baseline;gap:16px;margin-top:24px}
+.htitle{font-size:28px;font-weight:800;line-height:1.1;margin:0}
+.hmeta{font-size:14px;color:var(--text2);text-align:right}
+.heb{font-size:14px;font-weight:600;color:var(--text2);line-height:1.5}
+.gbtn{width:48px;height:48px;border-radius:12px;display:grid;place-items:center;color:var(--text);
+  background:var(--glass);-webkit-backdrop-filter:blur(24px) saturate(160%);backdrop-filter:blur(24px) saturate(160%);border-top:1px solid var(--glassEdge);box-shadow:var(--shadow)}
 .gbtn[disabled]{opacity:.35}
 .gbtn svg{width:20px;height:20px}
-.focal{display:flex;flex-direction:column;align-items:center;margin-top:24px}
-.bigring{width:200px;height:200px;position:relative}
+.focal{display:flex;flex-direction:column;align-items:center;margin-top:32px}
+.bigring{width:184px;height:184px;position:relative}
 .bigring svg{width:100%;height:100%;transform:rotate(-90deg);overflow:visible}
-.bigring .trk{stroke:rgba(255,255,255,.14)}
-.bigring .bar{stroke:#E9D5FF;filter:drop-shadow(0 0 12px rgba(216,180,254,.65));transition:stroke-dashoffset .7s cubic-bezier(.2,.8,.2,1)}
+.bigring .trk{stroke:var(--fill)}
+.bigring .bar{stroke:var(--accText);transition:stroke-dashoffset .7s cubic-bezier(.2,.8,.2,1)}
 .bigring .mid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
-.bigring .mid .t56{font-size:56px}
 .chips{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:24px}
-.chip{display:inline-flex;align-items:center;gap:8px;min-height:32px;padding:4px 12px;border-radius:8px;font-size:14px;font-weight:600;color:#fff;
-  background:rgba(255,255,255,.12);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);border-top:1px solid rgba(255,255,255,.26)}
-button.chip{min-height:48px;padding:8px 16px;border-radius:12px}
+.chip{display:inline-flex;align-items:center;gap:8px;min-height:32px;padding:4px 12px;border-radius:8px;font-size:14px;font-weight:600;color:var(--text2);background:var(--fill)}
+button.chip{min-height:48px;padding:8px 16px;border-radius:12px;color:var(--accText)}
 .hnum{margin-top:32px}
-.hnote{font-size:14px;color:rgba(255,255,255,.78);text-align:center;margin:16px auto 0;max-width:320px}
+.hnote{font-size:14px;color:var(--text2);text-align:center;margin:16px auto 0;max-width:320px}
 
 /* ===== content ===== */
-.wrap{padding:0 24px;position:relative;margin-top:-24px}
+.wrap{padding:0 24px;position:relative}
 .ambient{position:absolute;left:-10%;right:-10%;height:360px;background:radial-gradient(50% 50% at 30% 40%,var(--glow),transparent 70%);filter:blur(24px);pointer-events:none;z-index:-1}
 .sec{display:flex;justify-content:space-between;align-items:baseline;margin:32px 0 8px;padding:0 4px}
 .sec h2{margin:0;font-size:20px;font-weight:600;line-height:1.1}
@@ -510,8 +505,7 @@ const IC={
   tabSum:ICO('<path d="M12 3a9 9 0 11-8.5 6"/><path d="M12 8a4 4 0 11-3.8 2.7"/>'),
   tabTrend:ICO('<path d="M3 18l6-6 4 3 8-9"/><path d="M15 6h6v6"/>')
 };
-const CONTOURS=`<svg class="contours" viewBox="0 0 400 400" preserveAspectRatio="xMinYMin slice" fill="none" stroke="#E9D5FF" stroke-width=".8">${[36,64,92,120,148,176,204,232,260,288].map((r,i)=>`<ellipse cx="70" cy="30" rx="${(r*1.3).toFixed(0)}" ry="${r}" opacity="${(0.9-i*0.08).toFixed(2)}"/>`).join('')}</svg>`;
-const hero=inner=>`<header class="hero">${CONTOURS}<div class="hin">${inner}</div></header>`;
+const hero=inner=>`<header class="hero"><div class="hin">${inner}</div></header>`;
 let toastT;
 function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),1900)}
 function modal(html){const m=document.createElement('div');m.className='modal';m.innerHTML=`<div class="sheet">${html}</div>`;m.addEventListener('click',e=>{if(e.target===m||e.target.closest('[data-close]'))m.remove()});document.body.appendChild(m);return m}
@@ -563,10 +557,10 @@ function rToday(){
   const k=view.day,t=todayK(),isT=k===t,r=rec(k),p=planFor(k),rel=RELAX.has(k);
   const ts=tasks(k),todo=ts.filter(x=>!x.done&&!x.miss),logged=ts.filter(x=>x.done||x.miss),sc=scoreOf(k,r);
   const canSkip=['run','gym'].some(f=>p[f]&&!isSkip(r,f)&&!r[f]);
-  let h=hero(`<div class="htop"><div><div class="heb">${isT?fmtD(k):(diffD(k,t)===1?'Yesterday':'Catching up')}</div><div class="htitle">${isT?'Today':fmtD(k)}</div></div>
-    <div style="display:flex;gap:8px"><button class="gbtn" data-nav="-1" aria-label="Previous day">${IC.chev}</button><button class="gbtn" data-nav="1" aria-label="Next day" ${isT?'disabled':''}>${IC.chevR}</button></div></div>
-    <div class="focal"><div class="bigring"><svg viewBox="0 0 200 200"><circle class="trk" cx="100" cy="100" r="${RING_R}" fill="none" stroke-width="12"/><circle class="bar" id="hbar" cx="100" cy="100" r="${RING_R}" fill="none" stroke-width="12" stroke-linecap="round" stroke-dasharray="${RING_C}" stroke-dashoffset="${RING_C*(1-Math.max(sc.pct,1)/100)}"/></svg>
-      <div class="mid"><div class="t56 num" id="hleft">${todo.length}</div><div class="t14" style="color:rgba(255,255,255,.78)" id="hlab">${todo.length===1?'task left':'tasks left'}</div></div></div>
+  let h=hero(`<div class="hact"><button class="gbtn" data-nav="-1" aria-label="Previous day">${IC.chev}</button><button class="gbtn" data-nav="1" aria-label="Next day" ${isT?'disabled':''}>${IC.chevR}</button></div>
+    <div class="htop"><h1 class="htitle">${isT?'Today':fmtD(k)}</h1><div class="hmeta">${isT?fmtD(k):(diffD(k,t)===1?'Yesterday':'Catching up')}</div></div>
+    <div class="focal"><div class="bigring"><svg viewBox="0 0 200 200"><circle class="trk" cx="100" cy="100" r="${RING_R}" fill="none" stroke-width="8"/><circle class="bar" id="hbar" cx="100" cy="100" r="${RING_R}" fill="none" stroke-width="8" stroke-linecap="round" stroke-dasharray="${RING_C}" stroke-dashoffset="${RING_C*(1-Math.max(sc.pct,1)/100)}"/></svg>
+      <div class="mid"><div class="t56 num" id="hleft">${todo.length}</div><div class="t14" style="color:var(--text2)" id="hlab">${todo.length===1?'task left':'tasks left'}</div></div></div>
       <div class="chips"><span class="chip">${esc(planName(k))}</span><span class="chip num" id="hscore">Score ${sc.pct}% · aim 85%</span>${rel?'<span class="chip">Relaxed day</span>':''}${r.closed?'<span class="chip">Day closed</span>':''}${!isT?'<button class="chip" data-nav="today">Back to today</button>':''}</div>
       ${p.note?`<div class="hnote">${esc(p.note)}</div>`:''}</div>`);
   const CATS=[['body','Body'],['activity','Activity'],['food','Food &amp; drink'],['supps','Supplements']];
@@ -596,9 +590,9 @@ function updateLive(){
 /* ---------- SUMMARY ---------- */
 function rSummary(){
   const t=todayK(),g=nextGoal(),wg=nextWeightGoal(),isSun=pd(t).getDay()===0;
-  let inner=`<div class="htop"><div><div class="heb">${fmtD(t)}</div><div class="htitle">Summary</div></div></div>`;
+  let inner=`<div class="hact"></div><div class="htop"><h1 class="htitle">Summary</h1><div class="hmeta">${fmtD(t)}</div></div>`;
   if(g){const gi=goalInfo(g);
-    inner+=`<div class="focal hnum"><div class="heb">Next goal</div><div class="t56 num" style="margin-top:8px">${gi.days}<span class="t20" style="margin-left:8px;color:rgba(255,255,255,.78)">${gi.days===1?'day':'days'}</span></div>
+    inner+=`<div class="focal hnum"><div class="heb">Next goal</div><div class="t56 num" style="margin-top:8px">${gi.days}<span class="t20" style="margin-left:8px;color:var(--text2)">${gi.days===1?'day':'days'}</span></div>
       <div class="t28" style="margin-top:8px;text-align:center">${esc(g.w?g.w+'kg · '+g.name:g.name)}</div>
       <div class="chips"><span class="chip">${fmtD(g.d)}</span>${g.sub?`<span class="chip">${esc(g.sub)}</span>`:''}${g.extra?`<span class="chip">${esc(g.extra)}</span>`:''}</div></div>`}
   let h=hero(inner)+`<div class="wrap"><div class="ambient" style="top:40px"></div>`;
@@ -638,8 +632,8 @@ function rSummary(){
 /* ---------- TRENDS ---------- */
 function rTrends(){
   const t=todayK(),cw=current(),tr=trend(),first=pts('w')[0],wp=pts('waist');
-  let inner=`<div class="htop"><div><div class="heb">Since ${first?fmtS(first.k):'—'}</div><div class="htitle">Trends</div></div></div>
-    <div class="focal hnum"><div class="heb">7-day average</div><div class="t56 num" style="margin-top:8px">${cw!=null?f1(cw):'—'}<span class="t20" style="margin-left:8px;color:rgba(255,255,255,.78)">kg</span></div>
+  let inner=`<div class="hact"></div><div class="htop"><h1 class="htitle">Trends</h1><div class="hmeta">Since ${first?fmtS(first.k):'—'}</div></div>
+    <div class="focal hnum"><div class="heb">7-day average</div><div class="t56 num" style="margin-top:8px">${cw!=null?f1(cw):'—'}<span class="t20" style="margin-left:8px;color:var(--text2)">kg</span></div>
     <div class="chips">${tr?`<span class="chip num">${sgn(tr.r,f2)}kg/wk · ${tr.src}</span>`:''}${first&&cw!=null?`<span class="chip num">${f1(first.v-cw)}kg lost</span>`:''}</div></div>`;
   let h=hero(inner)+`<div class="wrap"><div class="ambient" style="top:80px"></div>
     <div class="seg mt16">${[[30,'1M'],[90,'3M'],[0,'All']].map(([v,l])=>`<button data-range="${v}" class="${view.range===v?'on':''}">${l}</button>`).join('')}</div>
