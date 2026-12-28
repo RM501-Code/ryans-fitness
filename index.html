@@ -344,7 +344,7 @@ const a2OK=r=>!!r.a2&&outOK(r);
 const foodOK=(k,r)=>(RELAX.has(k)||(r.kcal>0&&r.kcal<=T.kcal))&&(r.protein||0)>=T.protein;
 function boxes(k,r){
   r=r||{};
-  if(isP2(k))return[['Activity 1',a1OK(r)],['Activity 2',a2OK(r)],['Steps',(r.steps||0)>=stepsT(k)],['Water',(r.water||0)>=T.water],['Food',foodOK(k,r)],['Reading',!!r.read],['Spanish',!!r.spanish]];
+  if(isP2(k))return[['Weigh-in',r.w>0],['Activity 1',a1OK(r)],['Activity 2',a2OK(r)],['Steps',(r.steps||0)>=stepsT(k)],['Water',(r.water||0)>=T.water],['Food',foodOK(k,r)],['Reading',!!r.read],['Spanish',!!r.spanish]];
   const p=planFor(k),rel=RELAX.has(k),b=[];
   if(activeSess(k,r).length)b.push(['Training',trainOK(k,r)]);
   b.push(['Steps',(r.steps||0)>=stepsT(k)]);
@@ -432,13 +432,14 @@ function dailyReport2(k){
   L.push(`Morning Body Fat: ${r.bf?f1(r.bf)+'%':'not logged'}`);
   if(r.waist||pd(k).getDay()===1){const lw=pts('waist').filter(x=>x.k<k).pop();L.push(`Waist: ${r.waist?r.waist+'in'+(lw?` (${sgn(r.waist-lw.v,x=>x.toFixed(2))}in vs ${fmtS(lw.k)})`:''):'not logged'}`)}
   L.push('');
-  L.push(`1. Activity 1: ${r.a1?r.a1+(r.a1out?' (outside)':''):'not done'} ${st(a1OK(r))}`);
-  L.push(`2. Activity 2: ${r.a2?r.a2+(r.a2out&&r.a2!==WALK?' (outside)':''):'not done'} ${st(a2OK(r))}${r.a2&&!outOK(r)?' – neither activity outside':''}`);
-  L.push(`3. Steps: ${r.steps?thou(r.steps):'not logged'} / ${thou(stepsT(k))} ${st((r.steps||0)>=stepsT(k))}`);
-  L.push(`4. Water: ${r.water?r.water+'L':'not logged'} / ${T.water}L ${st((r.water||0)>=T.water)}`);
-  L.push(`5. Food: ${rel?'calories relaxed':(r.kcal?thou(r.kcal):'—')+' / '+thou(T.kcal)+' kcal'} · ${r.protein?Math.round(r.protein)+'g':'—'} / ${T.protein}g protein ${st(foodOK(k,r))}`);
-  L.push(`6. Reading: ${r.read?'10 pages':'not done'} ${st(!!r.read)}`);
-  L.push(`7. Spanish: ${r.spanish?'10 minutes':'not done'} ${st(!!r.spanish)}`);
+  L.push(`1. Weigh-in: ${r.w?f1(r.w)+'kg'+(r.bf?' · '+f1(r.bf)+'%':''):'not logged'} ${st(r.w>0)}`);
+  L.push(`2. Activity 1: ${r.a1?r.a1+(r.a1out?' (outside)':''):'not done'} ${st(a1OK(r))}`);
+  L.push(`3. Activity 2: ${r.a2?r.a2+(r.a2out&&r.a2!==WALK?' (outside)':''):'not done'} ${st(a2OK(r))}${r.a2&&!outOK(r)?' – neither activity outside':''}`);
+  L.push(`4. Steps: ${r.steps?thou(r.steps):'not logged'} / ${thou(stepsT(k))} ${st((r.steps||0)>=stepsT(k))}`);
+  L.push(`5. Water: ${r.water?r.water+'L':'not logged'} / ${T.water}L ${st((r.water||0)>=T.water)}`);
+  L.push(`6. Food: ${rel?'calories relaxed':(r.kcal?thou(r.kcal):'—')+' / '+thou(T.kcal)+' kcal'} · ${r.protein?Math.round(r.protein)+'g':'—'} / ${T.protein}g protein ${st(foodOK(k,r))}`);
+  L.push(`7. Reading: ${r.read?'10 pages':'not done'} ${st(!!r.read)}`);
+  L.push(`8. Spanish: ${r.spanish?'10 minutes':'not done'} ${st(!!r.spanish)}`);
   L.push(`Checklist: ${sc.h}/${sc.n} (${sc.pct}%)`);
   L.push('');
   L.push(`Alcohol: ${r.alcohol||0} drink${r.alcohol===1?'':'s'}`);
@@ -531,7 +532,7 @@ function weeklyReport(){
   const wp=pts('waist');if(wp.length){const a=wp[0],b=wp[wp.length-1],pv=wp[wp.length-2];L.push(`Waist: ${b.v}in (${fmtS(b.k)})${pv?` · ${sgn(b.v-pv.v,x=>x.toFixed(2))}in vs ${fmtS(pv.k)}${pv!==a?` · ${sgn(b.v-a.v,x=>x.toFixed(2))}in since ${fmtS(a.k)}`:''}`:''}`)}
   L.push('');
   if(isP2(end)){const lg=o.logged,cnt=n2=>lg.filter(k=>{const b=boxes(k,S.days[k]).find(x=>x[0]===n2);return b&&b[1]}).length;
-    L.push('Checklist: '+['Activity 1','Activity 2','Steps','Water','Food','Reading','Spanish'].map(x=>`${x} ${cnt(x)}/${n}`).join(' · '));
+    L.push('Checklist: '+['Weigh-in','Activity 1','Activity 2','Steps','Water','Food','Reading','Spanish'].map(x=>`${x} ${cnt(x)}/${n}`).join(' · '));
     L.push(`Steps: ${o.steps?'avg '+thou(o.steps):'—'} · Calories: ${o.kcal?'avg '+thou(o.kcal):'—'} · Protein: ${o.protein?'avg '+Math.round(o.protein)+'g':'—'} · Water: ${o.water?'avg '+f1(o.water)+'L':'—'}`);
     L.push(`Alcohol: ${o.alcohol} drink${o.alcohol===1?'':'s'}`);
     if(o.sleep)L.push(`Sleep: avg ${f1(o.sleep)}/5`);
@@ -593,6 +594,7 @@ const app=document.getElementById('app');
 function tasks(k){
   const r=rec(k),p=planFor(k),rel=RELAX.has(k),L=[];
   if(isP2(k)){
+    L.push({id:'weigh',cat:'body',kind:'weigh',title:'Morning weigh-in',sub:r.w?`${f1(r.w)}kg${r.bf?' · '+f1(r.bf)+'%':''}${r.waist?' · '+r.waist+'in':''}`:'Weight and body fat from Renpho',done:r.w>0});
     L.push({id:'a1',cat:'activity',kind:'act',title:'Activity 1',sub:r.a1?r.a1+(r.a1out?' · outside':''):'Gym, run, football or similar',done:a1OK(r)});
     const need=r.a2&&!outOK(r);
     L.push({id:'a2',cat:'activity',kind:'act',title:'Activity 2',sub:r.a2?(need?'One of the two must be outside':r.a2+(r.a2out&&r.a2!==WALK?' · outside':'')):'Outdoor walk, run or football',done:a2OK(r)});
@@ -651,6 +653,7 @@ const TI={
 function tileData(k){
   const r=rec(k),p=planFor(k),rel=RELAX.has(k),L=[],c=x=>Math.max(0,Math.min(1,x||0));
   if(isP2(k)){
+    L.push({id:'weigh',ic:'weigh',l:'Weigh-in',f:r.w>0?1:0,v:r.w>0?f1(r.w):'—'});
     L.push({id:'a1',ic:'train',l:'Activity 1',f:a1OK(r)?1:0,v:r.a1?r.a1.split(' ')[0]:'—'});
     L.push({id:'a2',ic:'walk',l:'Activity 2',f:a2OK(r)?1:r.a2?.5:0,v:r.a2?(r.a2===WALK?'Walk':r.a2):'—'});
     L.push({id:'steps',ic:'steps',l:'Steps',f:c((r.steps||0)/stepsT(k)),v:r.steps?(r.steps/1000).toFixed(1)+'k':'—'});
@@ -691,8 +694,7 @@ function rToday(){
     ${todo.length?grouped(todo,{activity:canSkip?`<button class="skipbox" data-skip>Can’t train today? Skip a session</button>`:''}):`<div class="alldone"><div class="t20">All logged</div><div class="t14 c2 mt8">Close the day below to copy your report.</div></div>`}
     ${logged.length?`<div class="sec"><h2>Logged</h2><span class="r num">${logged.length}</span></div>${grouped(logged)}`:''}
     <div class="sec"><h2>Also log</h2><span class="r">Not scored</span></div>
-    ${P2?`<div class="cat"><span>Body</span></div><div class="boxes">${box(`<div class="lgh"><span class="t">Morning weigh-in</span><span class="v">Renpho</span></div><div class="weigh" style="padding-top:8px">${entL('w','Weight','kg')}${entL('bf','Body fat','%')}${pd(k).getDay()===1||r.waist?entL('waist','Waist · Monday','in'):''}</div>`)}</div>
-    <div class="cat"><span>Supplements</span></div><div class="boxes">${box(`<div class="sub" style="padding:0">${suppsFor(k).map(([f,n])=>`<button class="pill ${r[f]?'on':''}" data-t="${f}">${n}</button>`).join('')}</div>`)}</div>`:''}
+    ${P2?`<div class="cat"><span>Supplements</span></div><div class="boxes">${box(`<div class="sub" style="padding:0">${suppsFor(k).map(([f,n])=>`<button class="pill ${r[f]?'on':''}" data-t="${f}">${n}</button>`).join('')}</div>`)}</div>`:''}
     ${p.sport&&!P2?`<div class="cat"><span>Activity</span></div><div class="boxes">${box(`<div class="lgh"><span class="t">${esc(p.sport)}</span><span class="v">Optional</span></div><button class="pill ${r.sport?'on':''}" data-t="sport">${r.sport?'Done':'Mark done'}</button>`)}</div>`:''}
     <div class="cat"><span>Food &amp; drink</span></div><div class="boxes">${box(`<div class="lgh" style="align-items:center;margin:0"><div><div class="t">Alcohol</div><div class="t14 c2">${P2?'Tracked, not scored':rel?'Relaxed day':'Any drink breaks the zero list'}</div></div><div class="step"><button data-step="alcohol" data-d="-1" aria-label="One fewer drink">−</button><span class="n num">${r.alcohol||0}</span><button data-step="alcohol" data-d="1" aria-label="One more drink">+</button></div></div>`)}</div>
     <div class="cat"><span>Recovery</span></div><div class="boxes">${box(rate('sleep','Sleep last night',SLEEP_L))}${box(rate('hunger','Hunger today',HUNGER_L))}</div>
