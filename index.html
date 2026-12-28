@@ -69,6 +69,15 @@ input,textarea{font:inherit;color:inherit}
 .chips{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:24px}
 .chip{display:inline-flex;align-items:center;gap:8px;min-height:32px;padding:4px 12px;border-radius:8px;font-size:14px;font-weight:600;color:var(--text2);background:var(--fill)}
 button.chip{min-height:48px;padding:8px 16px;border-radius:12px;color:var(--accText)}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:16px 8px;margin-top:32px}
+.tile{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;padding:0;min-height:48px}
+.tile .ti{position:relative;width:64px;height:64px;border-radius:12px;display:grid;place-items:center;color:var(--text2);overflow:hidden;
+  background:linear-gradient(to top,var(--accSoft) var(--p,0%),var(--fill) var(--p,0%))}
+.tile .ti svg{width:24px;height:24px;position:relative}
+.tile.full .ti{background:var(--acc);color:#fff}
+.tile.miss .ti{background:transparent;outline:2px dashed var(--text3);outline-offset:-2px}
+.tile .tl{font-size:12px;font-weight:600;color:var(--text);line-height:1.5}
+.tile .tv{font-size:12px;color:var(--text2);line-height:1.1}
 .hnum{margin-top:32px}
 .hnote{font-size:14px;color:var(--text2);text-align:center;margin:16px auto 0;max-width:320px}
 
@@ -553,16 +562,41 @@ function itemHTML(t,k){
 const rate=(f,l,L)=>{const v=rec(view.day)[f];return `<div class="lgh"><span class="t">${l}</span><span class="v">${v?L[v]:''}</span></div><div class="rate">${[1,2,3,4,5].map(i=>`<button class="num ${v===i?'on':''}" data-rate="${f}" data-v="${i}" aria-label="${l} ${i}">${i}</button>`).join('')}</div><div class="lgh" style="margin:8px 4px 0"><span class="t12 c2">${L[1]}</span><span class="t12 c2">${L[5]}</span></div>`};
 const RING_R=88,RING_C=2*Math.PI*RING_R;
 
+
+const TI={
+  weigh:ICO('<path d="M5 20h14a1 1 0 001-1l-1.5-12A2 2 0 0016.5 5h-9A2 2 0 005.5 7L4 19a1 1 0 001 1z"/><path d="M12 12l2.5-3"/><circle cx="12" cy="12" r="1"/>'),
+  train:ICO('<path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/>'),
+  steps:ICO('<path d="M8 3c2 0 3 2 3 4.5S10 13 8 13s-3-3-3-5.5S6 3 8 3zM6 16h4v1.5a2 2 0 01-4 0zM16 7c2 0 3 2 3 4.5S18 17 16 17s-3-3-3-5.5S14 7 16 7zM14 19.5h4"/>'),
+  kcal:ICO('<path d="M12 21c-4 0-6.5-2.7-6.5-6.2 0-3.6 3-5.8 3.8-9.8 2 1.4 3 3.4 3 5.4 1-.8 1.7-2 1.9-3.4 2.3 1.8 4.3 4.6 4.3 7.8 0 3.5-2.5 6.2-6.5 6.2z"/>'),
+  protein:ICO('<path d="M12 3c3.5 0 6.5 5 6.5 9.5S15.6 21 12 21s-6.5-4-6.5-8.5S8.5 3 12 3z"/>'),
+  water:ICO('<path d="M12 3s6 6.6 6 11a6 6 0 01-12 0c0-4.4 6-11 6-11z"/>'),
+  supps:ICO('<rect x="3.5" y="9" width="17" height="7" rx="3.5" transform="rotate(-35 12 12.5)"/><path d="M9.2 8.6l4.1 5.9"/>'),
+  zero:ICO('<circle cx="12" cy="12" r="8.5"/><path d="M6 6l12 12"/>')
+};
+function tileData(k){
+  const r=rec(k),p=planFor(k),rel=RELAX.has(k),L=[],c=x=>Math.max(0,Math.min(1,x||0));
+  L.push({id:'weigh',ic:'weigh',l:'Weigh-in',f:r.w>0?1:0,v:r.w>0?f1(r.w):'—'});
+  const act=activeSess(k,r);
+  if(act.length)L.push({id:act[0],ic:'train',l:'Training',f:act.filter(x=>r[x]).length/act.length,v:`${act.filter(x=>r[x]).length}/${act.length}`});
+  L.push({id:'steps',ic:'steps',l:'Steps',f:c((r.steps||0)/stepsT(k)),v:r.steps?(r.steps/1000).toFixed(1)+'k':'—'});
+  if(!rel){const over=r.kcal>T.kcal;L.push({id:'kcal',ic:'kcal',l:'Calories',f:r.kcal>0?1:0,miss:over,v:r.kcal?thou(r.kcal):'—'})}
+  L.push({id:'protein',ic:'protein',l:'Protein',f:c((r.protein||0)/T.protein),v:r.protein?Math.round(r.protein)+'g':'—'});
+  L.push({id:'water',ic:'water',l:'Water',f:c((r.water||0)/T.water),v:r.water?r.water+'L':'—'});
+  const sf=suppsFor(k),tk=sf.filter(([x])=>r[x]).length;L.push({id:'supps',ic:'supps',l:'Supps',f:tk/sf.length,v:`${tk}/${sf.length}`});
+  if(!rel){const ok=zeroOK(r);L.push({id:'zero',ic:'zero',l:'Zero list',f:ok&&r.zeroConf?1:0,miss:!ok,v:ok?(r.zeroConf?'Intact':'—'):'Broken'})}
+  return L;
+}
+function tilesHTML(k){return tileData(k).map(x=>{const full=x.f>=1&&!x.miss;return `<button class="tile ${full?'full':''} ${x.miss?'miss':''}" data-jump="${x.id}" aria-label="${x.l}: ${x.v}"><span class="ti" style="--p:${x.miss?0:Math.round(x.f*100)}%">${TI[x.ic]}</span><span class="tl">${x.l}</span><span class="tv num">${x.v}</span></button>`}).join('')}
+const hmeta=(k,left,pct)=>`${left?left+(left===1?' task':' tasks')+' left':'All done'} · ${pct}%`;
 function rToday(){
   const k=view.day,t=todayK(),isT=k===t,r=rec(k),p=planFor(k),rel=RELAX.has(k);
   const ts=tasks(k),todo=ts.filter(x=>!x.done&&!x.miss),logged=ts.filter(x=>x.done||x.miss),sc=scoreOf(k,r);
   const canSkip=['run','gym'].some(f=>p[f]&&!isSkip(r,f)&&!r[f]);
   let h=hero(`<div class="hact"><button class="gbtn" data-nav="-1" aria-label="Previous day">${IC.chev}</button><button class="gbtn" data-nav="1" aria-label="Next day" ${isT?'disabled':''}>${IC.chevR}</button></div>
-    <div class="htop"><h1 class="htitle">${isT?'Today':fmtD(k)}</h1><div class="hmeta">${isT?fmtD(k):(diffD(k,t)===1?'Yesterday':'Catching up')}</div></div>
-    <div class="focal"><div class="bigring"><svg viewBox="0 0 200 200"><circle class="trk" cx="100" cy="100" r="${RING_R}" fill="none" stroke-width="8"/><circle class="bar" id="hbar" cx="100" cy="100" r="${RING_R}" fill="none" stroke-width="8" stroke-linecap="round" stroke-dasharray="${RING_C}" stroke-dashoffset="${RING_C*(1-Math.max(sc.pct,1)/100)}"/></svg>
-      <div class="mid"><div class="t56 num" id="hleft">${todo.length}</div><div class="t14" style="color:var(--text2)" id="hlab">${todo.length===1?'task left':'tasks left'}</div></div></div>
-      <div class="chips"><span class="chip">${esc(planName(k))}</span><span class="chip num" id="hscore">Score ${sc.pct}% · aim 85%</span>${rel?'<span class="chip">Relaxed day</span>':''}${r.closed?'<span class="chip">Day closed</span>':''}${!isT?'<button class="chip" data-nav="today">Back to today</button>':''}</div>
-      ${p.note?`<div class="hnote">${esc(p.note)}</div>`:''}</div>`);
+    <div class="htop"><h1 class="htitle">${isT?'Today':fmtD(k)}</h1><div class="hmeta num" id="hmeta">${hmeta(k,todo.length,sc.pct)}</div></div>
+    <div class="tiles" id="tiles">${tilesHTML(k)}</div>
+    <div class="chips"><span class="chip">${esc(planName(k))}</span>${rel?'<span class="chip">Relaxed day</span>':''}${r.closed?'<span class="chip">Day closed</span>':''}${!isT?'<button class="chip" data-nav="today">Back to today</button>':''}</div>
+    ${p.note?`<div class="hnote">${esc(p.note)}</div>`:''}`);
   const CATS=[['body','Body'],['activity','Activity'],['food','Food &amp; drink'],['supps','Supplements']];
   const box=inner=>`<div class="lg">${inner}</div>`;
   const grouped=(list,extras={})=>CATS.map(([c,n])=>{const it=list.filter(x=>x.cat===c),ex=extras[c]||'';if(!it.length&&!ex)return '';return `<div class="cat"><span>${n}</span>${it.length?`<span class="num">${it.length}</span>`:''}</div><div class="boxes">${it.map(x=>itemHTML(x,k)).join('')}${ex}</div>`}).join('');
@@ -583,6 +617,8 @@ function updateLive(){
   if(view.tab!=='today')return;
   const k=view.day,ts=tasks(k),sc=scoreOf(k,rec(k)),left=ts.filter(x=>!x.done&&!x.miss).length,e=id=>document.getElementById(id);
   if(e('sleft'))e('sleft').textContent=left+' left';
+  if(e('tiles'))e('tiles').innerHTML=tilesHTML(k);
+  if(e('hmeta'))e('hmeta').textContent=hmeta(k,left,sc.pct);
   if(e('hleft')){e('hleft').textContent=left;e('hlab').textContent=left===1?'task left':'tasks left';e('hscore').textContent=`Score ${sc.pct}% · aim 85%`;e('hbar').setAttribute('stroke-dashoffset',RING_C*(1-Math.max(sc.pct,1)/100))}
   ts.forEach(x=>{const row=app.querySelector(`[data-row="${x.id}"]`);if(!row)return;row.classList.toggle('done',x.done&&!x.miss);row.classList.toggle('miss',!!x.miss);const s=app.querySelector(`[data-s="${x.id}"]`);if(s)s.textContent=x.sub});
 }
@@ -716,9 +752,10 @@ function go(tab){if(view.tab===tab){window.scrollTo({top:0,behavior:'smooth'});r
 const reToday=()=>{const y=window.scrollY;rToday();window.scrollTo(0,y)};
 
 document.addEventListener('click',e=>{
-  const el=e.target.closest('[data-tab],[data-nav],[data-t],[data-step],[data-allsupp],[data-copy],[data-range],[data-backup],[data-restore],[data-rate],[data-closeday],[data-skip],[data-unskip],[data-skipr],[data-zero]');if(!el)return;
+  const el=e.target.closest('[data-tab],[data-nav],[data-t],[data-step],[data-allsupp],[data-copy],[data-range],[data-backup],[data-restore],[data-rate],[data-closeday],[data-skip],[data-unskip],[data-skipr],[data-zero],[data-jump]');if(!el)return;
   const ds=el.dataset;
   if(ds.tab)return go(ds.tab);
+  if(ds.jump){const b=app.querySelector(`[data-row="${ds.jump}"]`);if(b){b.scrollIntoView({behavior:'smooth',block:'center'});const i=b.querySelector('input');if(i)setTimeout(()=>i.focus({preventScroll:true}),350)}return}
   if(ds.skip!==undefined){const p=planFor(view.day),r=rec(view.day);const fs=['run','gym'].filter(f=>p[f]&&!isSkip(r,f)&&!r[f]);
     modal(`<h3>Skip a session</h3><p>A skip isn’t a miss. It won’t hit your score or streak, but it still shows in your reports.</p>${fs.map(f=>`<div class="t14 w6 c2 mt16" style="margin-bottom:8px">${esc(p[f])}</div><div class="sub full" style="padding:0">${SKIP_R.map(x=>`<button class="pill" data-skipr="${f}" data-v="${x}">${x}</button>`).join('')}</div>`).join('')}<button class="btn quiet mt32" data-close>Cancel</button>`);return}
   if(ds.skipr){const r=recW(view.day);r.skip=r.skip||{};r.skip[ds.skipr]=ds.v;delete r[ds.skipr];save();document.querySelector('.modal')?.remove();reToday();toast('Skipped · '+ds.v);return}
