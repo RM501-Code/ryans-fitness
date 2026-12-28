@@ -69,6 +69,7 @@ input,textarea{font:inherit;color:inherit}
 .chip{display:inline-flex;align-items:center;gap:8px;min-height:32px;padding:4px 12px;border-radius:8px;font-size:14px;font-weight:600;color:var(--text2);background:var(--fill)}
 button.chip{min-height:48px;padding:8px 16px;border-radius:12px;color:var(--accText)}
 .tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:16px 8px;margin-top:32px}
+.tiles.six{grid-template-columns:repeat(3,1fr)}
 .tile{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;padding:0;min-height:48px}
 .tile .ti{position:relative;width:64px;height:64px;border-radius:12px;display:grid;place-items:center;color:var(--text2);overflow:hidden;
   background:linear-gradient(to top,var(--accSoft) var(--p,0%),var(--fill) var(--p,0%))}
@@ -303,7 +304,7 @@ const DATE_PLAN={
   '2026-12-13':{gym:'Pull',sport:'Football'}
 };
 const planFor=k=>DATE_PLAN[k]||PLAN[planDow(k)];
-const stepsT=k=>{const p=planFor(k);return p.steps||(p.run?8000:10000)};
+const stepsT=k=>{if(isP2(k))return 8000;const p=planFor(k);return p.steps||(p.run?8000:10000)};
 const planName=k=>{const p=planFor(k);return [p.run,p.gym].filter(Boolean).join(' + ')||'Rest day'};
 
 /* ---------- storage ---------- */
@@ -324,7 +325,7 @@ const recW=k=>S.days[k]||(S.days[k]={});
 /* ---------- scoring ---------- */
 function hasEve(r){
   if(!r)return false;
-  return ['steps','kcal','protein','water'].some(f=>r[f]>0)||['gym','run','sport','physio','skip','elec','creat','vitd','mag','zeroBroken','sleep','hunger'].some(f=>r[f])||r.alcohol>0||!!(r.notes&&r.notes.trim())||!!(r.pain&&Object.keys(r.pain).length)||!!(r.pxn&&Object.values(r.pxn).some(v=>v&&v.trim()));
+  return ['steps','kcal','protein','water'].some(f=>r[f]>0)||['a1','a2','read','gym','run','sport','physio','skip','elec','creat','vitd','mag','zeroBroken','sleep','hunger'].some(f=>r[f])||r.alcohol>0||!!(r.notes&&r.notes.trim())||!!(r.pain&&Object.keys(r.pain).length)||!!(r.pxn&&Object.values(r.pxn).some(v=>v&&v.trim()));
 }
 const zeroOK=r=>!r.zeroBroken&&!(r.alcohol>0);
 const suppOK=(k,r)=>suppsFor(k).every(([f])=>!!r[f]);
@@ -332,8 +333,18 @@ const isSkip=(r,f)=>!!(r&&r.skip&&r.skip[f]);
 const activeSess=(k,r)=>{const p=planFor(k);return['run','gym'].filter(f=>p[f]&&!isSkip(r,f))};
 const trainOK=(k,r)=>activeSess(k,r).every(f=>!!r[f]);
 const SKIP_R=['Injury','Illness','Planned rest','Other'];
+// Phase 2 checklist (28 Dec 2026 – 18 Feb 2027, until Australia)
+const PHASE2={from:'2026-12-28',to:'2027-02-18'};
+const isP2=k=>k>=PHASE2.from&&k<=PHASE2.to;
+const A1_T=['Gym','Run 3km+','Football','Other'],A2_T=['Outdoor walk 30 min','Other'],WALK='Outdoor walk 30 min';
+const a1OK=r=>!!r.a1;
+const outOK=r=>(!!r.a1&&!!r.a1out)||(!!r.a2&&(r.a2===WALK||!!r.a2out));
+const a2OK=r=>!!r.a2&&outOK(r);
+const foodOK=(k,r)=>(RELAX.has(k)||(r.kcal>0&&r.kcal<=T.kcal))&&(r.protein||0)>=T.protein;
 function boxes(k,r){
-  r=r||{};const p=planFor(k),rel=RELAX.has(k),b=[];
+  r=r||{};
+  if(isP2(k))return[['Activity 1',a1OK(r)],['Activity 2',a2OK(r)],['Steps',(r.steps||0)>=stepsT(k)],['Water',(r.water||0)>=T.water],['Food',foodOK(k,r)],['Reading',!!r.read]];
+  const p=planFor(k),rel=RELAX.has(k),b=[];
   if(activeSess(k,r).length)b.push(['Training',trainOK(k,r)]);
   b.push(['Steps',(r.steps||0)>=stepsT(k)]);
   if(!rel)b.push(['Calories',r.kcal>0&&r.kcal<=T.kcal]);
@@ -345,10 +356,16 @@ function boxes(k,r){
 }
 const scoreOf=(k,r)=>{const b=boxes(k,r);const h=b.filter(x=>x[1]).length;return{b,h,n:b.length,pct:Math.round(h/b.length*100),miss:b.length-h}};
 
-const STREAKS=[
+const STREAKS_OLD=[
   {id:'train',name:'Training',app:(k,r)=>activeSess(k,r).length>0,hit:(k,r)=>trainOK(k,r)},
   {id:'zero',name:'Zero list',app:k=>!RELAX.has(k),hit:(k,r)=>zeroOK(r)}
 ];
+const STREAKS_P2=[
+  {id:'a1',name:'Activity',app:k=>isP2(k),hit:(k,r)=>a1OK(r)},
+  {id:'a2',name:'Outdoor',app:k=>isP2(k),hit:(k,r)=>a2OK(r)},
+  {id:'read',name:'Reading',app:k=>isP2(k),hit:(k,r)=>!!r.read}
+];
+const STREAKS=isP2(todayK())?STREAKS_P2:STREAKS_OLD;
 function streak(s){
   const t=todayK();const keys=Object.keys(S.days).filter(k=>k<=t&&hasEve(S.days[k])).sort();
   let c=0,m=0;
@@ -406,7 +423,39 @@ function tooFast(){const tr=trend();return tr&&tr.src==='last 4 weeks'&&tr.r<-1.
 
 /* ---------- reports ---------- */
 const yn=v=>v?'✓':'✗';
+function dailyReport2(k){
+  const r=rec(k),rel=RELAX.has(k),sc=scoreOf(k,r),st=x=>x?'✓':'✗';
+  const L=[`Daily Evening Check-In (${fmtD(k)}${rel?', relaxed day':''})`];
+  L.push(`Morning Weight: ${r.w?f1(r.w)+'kg':'not logged'}`);
+  L.push(`Morning Body Fat: ${r.bf?f1(r.bf)+'%':'not logged'}`);
+  if(r.waist||pd(k).getDay()===1){const lw=pts('waist').filter(x=>x.k<k).pop();L.push(`Waist: ${r.waist?r.waist+'in'+(lw?` (${sgn(r.waist-lw.v,x=>x.toFixed(2))}in vs ${fmtS(lw.k)})`:''):'not logged'}`)}
+  L.push('');
+  L.push(`1. Activity 1: ${r.a1?r.a1+(r.a1out?' (outside)':''):'not done'} ${st(a1OK(r))}`);
+  L.push(`2. Activity 2: ${r.a2?r.a2+(r.a2out&&r.a2!==WALK?' (outside)':''):'not done'} ${st(a2OK(r))}${r.a2&&!outOK(r)?' – neither activity outside':''}`);
+  L.push(`3. Steps: ${r.steps?thou(r.steps):'not logged'} / ${thou(stepsT(k))} ${st((r.steps||0)>=stepsT(k))}`);
+  L.push(`4. Water: ${r.water?r.water+'L':'not logged'} / ${T.water}L ${st((r.water||0)>=T.water)}`);
+  L.push(`5. Food: ${rel?'calories relaxed':(r.kcal?thou(r.kcal):'—')+' / '+thou(T.kcal)+' kcal'} · ${r.protein?Math.round(r.protein)+'g':'—'} / ${T.protein}g protein ${st(foodOK(k,r))}`);
+  L.push(`6. Reading: ${r.read?'10 pages':'not done'} ${st(!!r.read)}`);
+  L.push(`Checklist: ${sc.h}/${sc.n} (${sc.pct}%)`);
+  L.push('');
+  L.push(`Alcohol: ${r.alcohol||0} drink${r.alcohol===1?'':'s'}`);
+  if(r.sleep)L.push(`Sleep: ${r.sleep}/5 (${SLEEP_L[r.sleep]})`);
+  if(r.hunger)L.push(`Hunger: ${r.hunger}/5 (${HUNGER_L[r.hunger]})`);
+  const sp=suppsFor(k).filter(([f])=>r[f]).map(x=>x[1]);if(sp.length)L.push(`Supplements: ${sp.join(', ')}`);
+  L.push('');
+  L.push(`Notes: ${r.notes&&r.notes.trim()?r.notes.trim():'—'}`);
+  L.push('');
+  const ng=nextGoal(),wg=nextWeightGoal();
+  if(ng){const gi=goalInfo(ng);L.push(`Next up: ${ng.name} – ${gi.days} day${gi.days===1?'':'s'} (${fmtD(ng.d)}) · target ${ng.w?ng.w+'kg':ng.sub}`)}
+  if(wg){const gi=goalInfo(wg);let t=`Next weight target: ${wg.w}kg by ${fmtD(wg.d)} (${wg.name}) – ${gi.days} days`;
+    if(gi.cur!=null)t+=` · now ${f1(gi.cur)}kg (7d avg) · ${gi.gap>0?f1(gi.gap)+'kg to go · need '+f2(gi.need)+'kg/wk':'target hit'}${gi.rate!=null&&gi.gap>0?' vs '+f2(-gi.rate)+'kg/wk current':''}`;
+    L.push(t)}
+  L.push('');
+  L.push('Claude, am I on track?');
+  return L.join('\n');
+}
 function dailyReport(k){
+  if(isP2(k))return dailyReport2(k);
   const r=rec(k),p=planFor(k),rel=RELAX.has(k),sc=scoreOf(k,r);
   const L=[`Daily Evening Check-In (${fmtD(k)} – ${planName(k)}${rel?', relaxed day':''})`];
   if(p.note)L.push(`Plan: ${p.note}`);
@@ -478,6 +527,12 @@ function weeklyReport(){
   const tr=trend();if(tr)L.push(`Trend: ${sgn(tr.r,f2)}kg/wk (${tr.src})${tooFast()?' – faster than 1kg/wk, muscle-loss risk':''}`);
   const wp=pts('waist');if(wp.length){const a=wp[0],b=wp[wp.length-1],pv=wp[wp.length-2];L.push(`Waist: ${b.v}in (${fmtS(b.k)})${pv?` · ${sgn(b.v-pv.v,x=>x.toFixed(2))}in vs ${fmtS(pv.k)}${pv!==a?` · ${sgn(b.v-a.v,x=>x.toFixed(2))}in since ${fmtS(a.k)}`:''}`:''}`)}
   L.push('');
+  if(isP2(end)){const lg=o.logged,cnt=n2=>lg.filter(k=>{const b=boxes(k,S.days[k]).find(x=>x[0]===n2);return b&&b[1]}).length;
+    L.push('Checklist: '+['Activity 1','Activity 2','Steps','Water','Food','Reading'].map(x=>`${x} ${cnt(x)}/${n}`).join(' · '));
+    L.push(`Steps: ${o.steps?'avg '+thou(o.steps):'—'} · Calories: ${o.kcal?'avg '+thou(o.kcal):'—'} · Protein: ${o.protein?'avg '+Math.round(o.protein)+'g':'—'} · Water: ${o.water?'avg '+f1(o.water)+'L':'—'}`);
+    L.push(`Alcohol: ${o.alcohol} drink${o.alcohol===1?'':'s'}`);
+    if(o.sleep)L.push(`Sleep: avg ${f1(o.sleep)}/5`);
+  }else{
   L.push(`Sessions: ${o.sessDone}/${o.sessPlan} planned${o.skips.length?` · ${o.skips.length} skipped (${[...new Set(o.skips)].join(', ')})`:''}`);
   if(o.skips.length>=3)L.push(`⚠ ${o.skips.length} skips this week – that's a pattern, not a one-off`);
   L.push(`Steps: ${o.steps?'avg '+thou(o.steps):'—'} · target hit ${o.stepsHit}/${n}`);
@@ -489,6 +544,7 @@ function weeklyReport(){
   if(o.hunger)L.push(`Hunger: avg ${f1(o.hunger)}/5`);
   L.push(`Alcohol: ${o.alcohol} drink${o.alcohol===1?'':'s'}`);
   L.push(`Zero list: intact ${o.zeroOK}/${o.nonRel}${o.breaks.length?' · breaks: '+o.breaks.join('; '):''}`);
+  }
   L.push(`Rough days (3+ boxes missed): ${o.rough}`);
   if(o.score!=null)L.push(`Average day score: ${o.score}% (target 85%)`);
   L.push('');
@@ -533,6 +589,17 @@ const app=document.getElementById('app');
 /* ---------- TODAY: task model ---------- */
 function tasks(k){
   const r=rec(k),p=planFor(k),rel=RELAX.has(k),L=[];
+  if(isP2(k)){
+    L.push({id:'a1',cat:'activity',kind:'act',title:'Activity 1',sub:r.a1?r.a1+(r.a1out?' · outside':''):'Gym, run 3km+, football or similar',done:a1OK(r)});
+    const need=r.a2&&!outOK(r);
+    L.push({id:'a2',cat:'activity',kind:'act',title:'Activity 2',sub:r.a2?(need?'One of the two must be outside':r.a2+(r.a2out&&r.a2!==WALK?' · outside':'')):'30-minute outdoor walk',done:a2OK(r)});
+    L.push({id:'steps',cat:'activity',kind:'num',f:'steps',title:'Steps',sub:`Target ${thou(stepsT(k))}`,unit:'',mode:'numeric',done:(r.steps||0)>=stepsT(k)});
+    L.push({id:'water',cat:'food',kind:'num',f:'water',title:'Water',sub:`Target ${T.water}L`,unit:'L',mode:'decimal',done:(r.water||0)>=T.water});
+    const over=!rel&&r.kcal>T.kcal;
+    L.push({id:'food',cat:'food',kind:'food',title:'Food',sub:over?`Over by ${thou(r.kcal-T.kcal)} kcal`:(rel?'150g protein · calories relaxed today':'2,000 kcal and 150g protein, logged in MFP'),done:foodOK(k,r),miss:over});
+    L.push({id:'read',cat:'mind',kind:'toggle',title:'Reading',sub:'10 pages of a book',done:!!r.read});
+    return L;
+  }
   L.push({id:'weigh',cat:'body',kind:'weigh',title:'Morning weigh-in',sub:r.w?`${f1(r.w)}kg${r.bf?' · '+f1(r.bf)+'%':''}${r.waist?' · '+r.waist+'in':''}`:'Weight and body fat from Renpho',done:r.w>0});
   ['run','gym'].forEach(f=>{if(!p[f])return;
     if(isSkip(r,f))L.push({id:f,cat:'activity',kind:'skipped',title:p[f],sub:`Skipped · ${r.skip[f]} · not scored`,done:true});
@@ -551,6 +618,8 @@ function itemHTML(t,k){
   const r=rec(k),cls=`item ${t.done&&!t.miss?'done':''} ${t.miss?'miss':''}`;
   const head=`<div class="row"><span class="st">${IC.check}</span><div class="rt"><div class="t">${esc(t.title)}</div><div class="s" data-s="${t.id}">${esc(t.sub)}</div></div>`;
   if(t.kind==='toggle')return `<button class="${cls}" data-row="${t.id}" data-t="${t.id}">${head}</div></button>`;
+  if(t.kind==='act'){const f=t.id,types=f==='a1'?A1_T:A2_T,showOut=r[f]&&r[f]!==WALK;return `<div class="${cls}" data-row="${f}">${head}</div><div class="sub">${types.map(x=>`<button class="pill ${r[f]===x?'on':''}" data-act="${f}" data-v="${x}">${x}</button>`).join('')}${showOut?`<button class="pill ${r[f+'out']?'on':''}" data-out="${f}">Outside</button>`:''}</div></div>`}
+  if(t.kind==='food'){const nv=(f,l,u,ph)=>{const v=r[f];return `<label><span class="lbl">${l}</span><span class="ent"><input data-f="${f}" inputmode="numeric" enterkeyhint="done" autocomplete="off" placeholder="${ph}" value="${v>0?v:''}"><span class="u">${u}</span></span></label>`};return `<div class="${cls}" data-row="food">${head}</div><div class="weigh">${nv('kcal','Calories','kcal','0')}${nv('protein','Protein','g','0')}</div></div>`}
   if(t.kind==='skipped')return `<div class="${cls}" data-row="${t.id}">${head}<button class="textbtn" data-unskip="${t.id}">Undo</button></div></div>`;
   if(t.kind==='num')return `<label class="${cls}" data-row="${t.id}">${head}</div><span class="ent big"><input data-f="${t.f}" inputmode="${t.mode}" enterkeyhint="done" autocomplete="off" placeholder="0" value="${r[t.f]>0?r[t.f]:''}" aria-label="${t.title}">${t.unit?`<span class="u">${t.unit}</span>`:''}</span></label>`;
   if(t.kind==='weigh'){const mon=pd(k).getDay()===1||r.waist;return `<div class="${cls}" data-row="${t.id}">${head}</div><div class="weigh">${entL('w','Weight','kg')}${entL('bf','Body fat','%')}${mon?entL('waist','Waist · Monday','in'):''}</div></div>`}
@@ -570,10 +639,22 @@ const TI={
   protein:ICO('<path d="M12 3c3.5 0 6.5 5 6.5 9.5S15.6 21 12 21s-6.5-4-6.5-8.5S8.5 3 12 3z"/>'),
   water:ICO('<path d="M12 3s6 6.6 6 11a6 6 0 01-12 0c0-4.4 6-11 6-11z"/>'),
   supps:ICO('<rect x="3.5" y="9" width="17" height="7" rx="3.5" transform="rotate(-35 12 12.5)"/><path d="M9.2 8.6l4.1 5.9"/>'),
-  zero:ICO('<circle cx="12" cy="12" r="8.5"/><path d="M6 6l12 12"/>')
+  zero:ICO('<circle cx="12" cy="12" r="8.5"/><path d="M6 6l12 12"/>'),
+  walk:ICO('<circle cx="12" cy="12" r="3.5"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4"/>'),
+  book:ICO('<path d="M4 5.5A1.5 1.5 0 015.5 4H11v16H5.5A1.5 1.5 0 014 18.5zM20 5.5A1.5 1.5 0 0018.5 4H13v16h5.5a1.5 1.5 0 001.5-1.5z"/>')
 };
 function tileData(k){
   const r=rec(k),p=planFor(k),rel=RELAX.has(k),L=[],c=x=>Math.max(0,Math.min(1,x||0));
+  if(isP2(k)){
+    L.push({id:'a1',ic:'train',l:'Activity 1',f:a1OK(r)?1:0,v:r.a1?r.a1.split(' ')[0]:'—'});
+    L.push({id:'a2',ic:'walk',l:'Activity 2',f:a2OK(r)?1:r.a2?.5:0,v:r.a2?(r.a2===WALK?'Walk':r.a2):'—'});
+    L.push({id:'steps',ic:'steps',l:'Steps',f:c((r.steps||0)/stepsT(k)),v:r.steps?(r.steps/1000).toFixed(1)+'k':'—'});
+    L.push({id:'water',ic:'water',l:'Water',f:c((r.water||0)/T.water),v:r.water?r.water+'L':'—'});
+    const over=!rel&&r.kcal>T.kcal,kf=rel?.5:(r.kcal>0&&!over?.5:0);
+    L.push({id:'food',ic:'kcal',l:'Food',f:foodOK(k,r)?1:kf+.5*c((r.protein||0)/T.protein),miss:over,v:r.protein?Math.round(r.protein)+'g':r.kcal?thou(r.kcal):'—'});
+    L.push({id:'read',ic:'book',l:'Reading',f:r.read?1:0,v:r.read?'10 pages':'—'});
+    return L;
+  }
   L.push({id:'weigh',ic:'weigh',l:'Weigh-in',f:r.w>0?1:0,v:r.w>0?f1(r.w):'—'});
   const act=activeSess(k,r);
   if(act.length)L.push({id:act[0],ic:'train',l:'Training',f:act.filter(x=>r[x]).length/act.length,v:`${act.filter(x=>r[x]).length}/${act.length}`});
@@ -585,18 +666,18 @@ function tileData(k){
   if(!rel){const ok=zeroOK(r);L.push({id:'zero',ic:'zero',l:'Zero list',f:ok&&r.zeroConf?1:0,miss:!ok,v:ok?(r.zeroConf?'Intact':'—'):'Broken'})}
   return L;
 }
-function tilesHTML(k){return tileData(k).map(x=>{const full=x.f>=1&&!x.miss;return `<button class="tile ${full?'full':''} ${x.miss?'miss':''}" data-jump="${x.id}" aria-label="${x.l}: ${x.v}"><span class="ti" style="--p:${x.miss?0:Math.round(x.f*100)}%">${TI[x.ic]}</span><span class="tl">${x.l}</span><span class="tv num">${x.v}</span></button>`}).join('')}
+function tilesHTML(k){const d=tileData(k);document.getElementById('tiles')?.classList.toggle('six',d.length===6);return d.map(x=>{const full=x.f>=1&&!x.miss;return `<button class="tile ${full?'full':''} ${x.miss?'miss':''}" data-jump="${x.id}" aria-label="${x.l}: ${x.v}"><span class="ti" style="--p:${x.miss?0:Math.round(x.f*100)}%">${TI[x.ic]}</span><span class="tl">${x.l}</span><span class="tv num">${x.v}</span></button>`}).join('')}
 const hmeta=(k,left,pct)=>`${left?left+(left===1?' task':' tasks')+' left':'All done'} · ${pct}%`;
 function rToday(){
   const k=view.day,t=todayK(),isT=k===t,r=rec(k),p=planFor(k),rel=RELAX.has(k);
   const ts=tasks(k),todo=ts.filter(x=>!x.done&&!x.miss),logged=ts.filter(x=>x.done||x.miss),sc=scoreOf(k,r);
-  const canSkip=['run','gym'].some(f=>p[f]&&!isSkip(r,f)&&!r[f]);
+  const P2=isP2(k),canSkip=!P2&&['run','gym'].some(f=>p[f]&&!isSkip(r,f)&&!r[f]);
   let h=hero(`<div class="hact"><button class="gbtn" data-nav="-1" aria-label="Previous day">${IC.chev}</button><button class="gbtn" data-nav="1" aria-label="Next day" ${isT?'disabled':''}>${IC.chevR}</button></div>
     <div class="htop"><h1 class="htitle">${isT?'Today':fmtD(k)}</h1><div class="hmeta num" id="hmeta">${hmeta(k,todo.length,sc.pct)}</div></div>
-    <div class="tiles" id="tiles">${tilesHTML(k)}</div>
-    <div class="chips"><span class="chip">${esc(planName(k))}</span>${rel?'<span class="chip">Relaxed day</span>':''}${r.closed?'<span class="chip">Day closed</span>':''}${!isT?'<button class="chip" data-nav="today">Back to today</button>':''}</div>
-    ${p.note?`<div class="hnote">${esc(p.note)}</div>`:''}`);
-  const CATS=[['body','Body'],['activity','Activity'],['food','Food &amp; drink'],['supps','Supplements']];
+    <div class="tiles ${P2?'six':''}" id="tiles">${tilesHTML(k)}</div>
+    <div class="chips"><span class="chip">${P2?'Until Australia · '+diffD(k,'2027-02-19')+' days':esc(planName(k))}</span>${rel?'<span class="chip">Relaxed day</span>':''}${r.closed?'<span class="chip">Day closed</span>':''}${!isT?'<button class="chip" data-nav="today">Back to today</button>':''}</div>
+    ${p.note&&!P2?`<div class="hnote">${esc(p.note)}</div>`:''}`);
+  const CATS=[['body','Body'],['activity','Activity'],['food','Food &amp; drink'],['supps','Supplements'],['mind','Mind']];
   const box=inner=>`<div class="lg">${inner}</div>`;
   const grouped=(list,extras={})=>CATS.map(([c,n])=>{const it=list.filter(x=>x.cat===c),ex=extras[c]||'';if(!it.length&&!ex)return '';return `<div class="cat"><span>${n}</span>${it.length?`<span class="num">${it.length}</span>`:''}</div><div class="boxes">${it.map(x=>itemHTML(x,k)).join('')}${ex}</div>`}).join('');
   h+=`<div class="wrap"><div class="ambient" style="top:0"></div>
@@ -604,8 +685,10 @@ function rToday(){
     ${todo.length?grouped(todo,{activity:canSkip?`<button class="skipbox" data-skip>Can’t train today? Skip a session</button>`:''}):`<div class="alldone"><div class="t20">All logged</div><div class="t14 c2 mt8">Close the day below to copy your report.</div></div>`}
     ${logged.length?`<div class="sec"><h2>Logged</h2><span class="r num">${logged.length}</span></div>${grouped(logged)}`:''}
     <div class="sec"><h2>Also log</h2><span class="r">Not scored</span></div>
-    ${p.sport?`<div class="cat"><span>Activity</span></div><div class="boxes">${box(`<div class="lgh"><span class="t">${esc(p.sport)}</span><span class="v">Optional</span></div><button class="pill ${r.sport?'on':''}" data-t="sport">${r.sport?'Done':'Mark done'}</button>`)}</div>`:''}
-    <div class="cat"><span>Food &amp; drink</span></div><div class="boxes">${box(`<div class="lgh" style="align-items:center;margin:0"><div><div class="t">Alcohol</div><div class="t14 c2">${rel?'Relaxed day':'Any drink breaks the zero list'}</div></div><div class="step"><button data-step="alcohol" data-d="-1" aria-label="One fewer drink">−</button><span class="n num">${r.alcohol||0}</span><button data-step="alcohol" data-d="1" aria-label="One more drink">+</button></div></div>`)}</div>
+    ${P2?`<div class="cat"><span>Body</span></div><div class="boxes">${box(`<div class="lgh"><span class="t">Morning weigh-in</span><span class="v">Renpho</span></div><div class="weigh" style="padding-top:8px">${entL('w','Weight','kg')}${entL('bf','Body fat','%')}${pd(k).getDay()===1||r.waist?entL('waist','Waist · Monday','in'):''}</div>`)}</div>
+    <div class="cat"><span>Supplements</span></div><div class="boxes">${box(`<div class="sub" style="padding:0">${suppsFor(k).map(([f,n])=>`<button class="pill ${r[f]?'on':''}" data-t="${f}">${n}</button>`).join('')}</div>`)}</div>`:''}
+    ${p.sport&&!P2?`<div class="cat"><span>Activity</span></div><div class="boxes">${box(`<div class="lgh"><span class="t">${esc(p.sport)}</span><span class="v">Optional</span></div><button class="pill ${r.sport?'on':''}" data-t="sport">${r.sport?'Done':'Mark done'}</button>`)}</div>`:''}
+    <div class="cat"><span>Food &amp; drink</span></div><div class="boxes">${box(`<div class="lgh" style="align-items:center;margin:0"><div><div class="t">Alcohol</div><div class="t14 c2">${P2?'Tracked, not scored':rel?'Relaxed day':'Any drink breaks the zero list'}</div></div><div class="step"><button data-step="alcohol" data-d="-1" aria-label="One fewer drink">−</button><span class="n num">${r.alcohol||0}</span><button data-step="alcohol" data-d="1" aria-label="One more drink">+</button></div></div>`)}</div>
     <div class="cat"><span>Recovery</span></div><div class="boxes">${box(rate('sleep','Sleep last night',SLEEP_L))}${box(rate('hunger','Hunger today',HUNGER_L))}</div>
     <div class="cat"><span>Notes</span></div><div class="boxes">${box(`<textarea data-f="notes" data-text placeholder="Anything worth noting">${esc(r.notes||'')}</textarea>`)}</div>
     <div class="mt32">${r.closed?`<button class="btn quiet" data-copy="daily">${IC.copy} Copy report again</button>`:`<button class="btn" data-closeday>${IC.copy} Close the day &amp; copy report</button>`}</div>
@@ -642,9 +725,9 @@ function rSummary(){
   const st=(l,v,u,n)=>`<div class="stat"><div class="l">${l}</div><div class="v">${v}${u?`<small>${u}</small>`:''}</div><div class="n">${n}</div></div>`;
   h+=`<div class="sec"><h2>Last 7 days</h2><span class="r num">${o.n}/7 logged</span></div><div class="stats">
     ${st('Avg weight',o.w!=null?f1(o.w):'—','kg',dW!=null?`${sgn(dW)}kg vs last week`:'No comparison yet')}
-    ${st('Sessions',`${o.sessDone}/${o.sessPlan}`,'','Planned, on logged days')}
+    ${isP2(t)?st('Activity days',`${o.logged.filter(k=>a1OK(S.days[k])).length}/${o.n}`,'','Activity 1 done'):st('Sessions',`${o.sessDone}/${o.sessPlan}`,'','Planned, on logged days')}
     ${st('Avg protein',o.protein?Math.round(o.protein):'—','g','Target 150g')}
-    ${st('Alcohol',o.alcohol,o.alcohol===1?'drink':'drinks',o.alcohol?'Zero list broken':'Clean week')}
+    ${st('Alcohol',o.alcohol,o.alcohol===1?'drink':'drinks',o.alcohol?(isP2(t)?'This week':'Zero list broken'):'Clean week')}
     ${st('Rough days',o.rough,'','3+ boxes missed')}
     ${st('Day score',o.score!=null?o.score+'%':'—','','Aim 85%+')}
   </div>`;
@@ -751,9 +834,11 @@ function go(tab){if(view.tab===tab){window.scrollTo({top:0,behavior:'smooth'});r
 const reToday=()=>{const y=window.scrollY;rToday();window.scrollTo(0,y)};
 
 document.addEventListener('click',e=>{
-  const el=e.target.closest('[data-tab],[data-nav],[data-t],[data-step],[data-allsupp],[data-copy],[data-range],[data-backup],[data-restore],[data-rate],[data-closeday],[data-skip],[data-unskip],[data-skipr],[data-zero],[data-jump]');if(!el)return;
+  const el=e.target.closest('[data-tab],[data-nav],[data-t],[data-step],[data-allsupp],[data-copy],[data-range],[data-backup],[data-restore],[data-rate],[data-closeday],[data-skip],[data-unskip],[data-skipr],[data-zero],[data-jump],[data-act],[data-out]');if(!el)return;
   const ds=el.dataset;
   if(ds.tab)return go(ds.tab);
+  if(ds.act){const r=recW(view.day),f=ds.act;if(r[f]===ds.v){delete r[f];delete r[f+'out']}else{r[f]=ds.v;if(ds.v===WALK)delete r[f+'out']}save();reToday();return}
+  if(ds.out){const r=recW(view.day),f=ds.out+'out';r[f]=!r[f];save();reToday();return}
   if(ds.jump){const b=app.querySelector(`[data-row="${ds.jump}"]`);if(b){b.scrollIntoView({behavior:'smooth',block:'center'});const i=b.querySelector('input');if(i)setTimeout(()=>i.focus({preventScroll:true}),350)}return}
   if(ds.skip!==undefined){const p=planFor(view.day),r=rec(view.day);const fs=['run','gym'].filter(f=>p[f]&&!isSkip(r,f)&&!r[f]);
     modal(`<h3>Skip a session</h3><p>A skip isn’t a miss. It won’t hit your score or streak, but it still shows in your reports.</p>${fs.map(f=>`<div class="t14 w6 c2 mt16" style="margin-bottom:8px">${esc(p[f])}</div><div class="sub full" style="padding:0">${SKIP_R.map(x=>`<button class="pill" data-skipr="${f}" data-v="${x}">${x}</button>`).join('')}</div>`).join('')}<button class="btn quiet mt32" data-close>Cancel</button>`);return}
