@@ -89,6 +89,9 @@ button.chip{min-height:48px;padding:8px 16px;border-radius:12px}
 
 /* task rows */
 .boxes{display:grid;gap:16px}
+.cat{display:flex;justify-content:space-between;align-items:center;margin:24px 4px 8px;font-size:14px;font-weight:600;color:var(--accText);text-transform:uppercase;letter-spacing:.5px}
+.cat .num{color:var(--text2)}
+.sec+.cat{margin-top:8px}
 .item{display:block;width:100%;text-align:left;background:var(--card);border-radius:12px;box-shadow:var(--shadow);padding:24px 16px;transition:transform .12s}
 button.item:active{transform:scale(.99)}
 .item.done{background:color-mix(in srgb,var(--card) 70%,var(--bg))}
@@ -566,19 +569,18 @@ function rToday(){
       <div class="mid"><div class="t56 num" id="hleft">${todo.length}</div><div class="t14" style="color:rgba(255,255,255,.78)" id="hlab">${todo.length===1?'task left':'tasks left'}</div></div></div>
       <div class="chips"><span class="chip">${esc(planName(k))}</span><span class="chip num" id="hscore">Score ${sc.pct}% · aim 85%</span>${rel?'<span class="chip">Relaxed day</span>':''}${r.closed?'<span class="chip">Day closed</span>':''}${!isT?'<button class="chip" data-nav="today">Back to today</button>':''}</div>
       ${p.note?`<div class="hnote">${esc(p.note)}</div>`:''}</div>`);
-  const sec=(title,items,extra='')=>{const left=items.filter(x=>!x.done&&!x.miss).length,ord=[...items.filter(x=>!x.done&&!x.miss),...items.filter(x=>x.done||x.miss)];
-    return `<div class="sec"><h2>${title}</h2><span class="r num">${items.length?(left?left+' left':'Done'):''}</span></div><div class="boxes">${ord.map(x=>itemHTML(x,k)).join('')}${extra}</div>`};
-  const by=c=>ts.filter(x=>x.cat===c);
+  const CATS=[['body','Body'],['activity','Activity'],['food','Food &amp; drink'],['supps','Supplements']];
   const box=inner=>`<div class="lg">${inner}</div>`;
+  const grouped=(list,extras={})=>CATS.map(([c,n])=>{const it=list.filter(x=>x.cat===c),ex=extras[c]||'';if(!it.length&&!ex)return '';return `<div class="cat"><span>${n}</span>${it.length?`<span class="num">${it.length}</span>`:''}</div><div class="boxes">${it.map(x=>itemHTML(x,k)).join('')}${ex}</div>`}).join('');
   h+=`<div class="wrap"><div class="ambient" style="top:0"></div>
-    ${sec('Body',by('body'))}
-    ${sec('Activity',by('activity'),(p.sport?box(`<div class="lgh"><span class="t">${esc(p.sport)}</span><span class="v">Optional · not scored</span></div><button class="pill ${r.sport?'on':''}" data-t="sport">${r.sport?'Done':'Mark done'}</button>`):'')+(canSkip?`<button class="skipbox" data-skip>Can’t train today? Skip a session</button>`:''))}
-    ${sec('Food &amp; drink',by('food'),box(`<div class="lgh" style="align-items:center;margin:0"><div><div class="t">Alcohol</div><div class="t14 c2">${rel?'Relaxed day':'Any drink breaks the zero list'}</div></div><div class="step"><button data-step="alcohol" data-d="-1" aria-label="One fewer drink">−</button><span class="n num">${r.alcohol||0}</span><button data-step="alcohol" data-d="1" aria-label="One more drink">+</button></div></div>`))}
-    ${sec('Supplements',by('supps'))}
-    <div class="sec"><h2>Recovery</h2><span class="r">Not scored</span></div>
-    <div class="boxes">${box(rate('sleep','Sleep last night',SLEEP_L))}${box(rate('hunger','Hunger today',HUNGER_L))}</div>
-    <div class="sec"><h2>Notes</h2></div>
-    <div class="boxes">${box(`<textarea data-f="notes" data-text placeholder="Anything worth noting">${esc(r.notes||'')}</textarea>`)}</div>
+    <div class="sec"><h2>To do</h2><span class="r num" id="sleft">${todo.length} left</span></div>
+    ${todo.length?grouped(todo,{activity:canSkip?`<button class="skipbox" data-skip>Can’t train today? Skip a session</button>`:''}):`<div class="alldone"><div class="t20">All logged</div><div class="t14 c2 mt8">Close the day below to copy your report.</div></div>`}
+    ${logged.length?`<div class="sec"><h2>Logged</h2><span class="r num">${logged.length}</span></div>${grouped(logged)}`:''}
+    <div class="sec"><h2>Also log</h2><span class="r">Not scored</span></div>
+    ${p.sport?`<div class="cat"><span>Activity</span></div><div class="boxes">${box(`<div class="lgh"><span class="t">${esc(p.sport)}</span><span class="v">Optional</span></div><button class="pill ${r.sport?'on':''}" data-t="sport">${r.sport?'Done':'Mark done'}</button>`)}</div>`:''}
+    <div class="cat"><span>Food &amp; drink</span></div><div class="boxes">${box(`<div class="lgh" style="align-items:center;margin:0"><div><div class="t">Alcohol</div><div class="t14 c2">${rel?'Relaxed day':'Any drink breaks the zero list'}</div></div><div class="step"><button data-step="alcohol" data-d="-1" aria-label="One fewer drink">−</button><span class="n num">${r.alcohol||0}</span><button data-step="alcohol" data-d="1" aria-label="One more drink">+</button></div></div>`)}</div>
+    <div class="cat"><span>Recovery</span></div><div class="boxes">${box(rate('sleep','Sleep last night',SLEEP_L))}${box(rate('hunger','Hunger today',HUNGER_L))}</div>
+    <div class="cat"><span>Notes</span></div><div class="boxes">${box(`<textarea data-f="notes" data-text placeholder="Anything worth noting">${esc(r.notes||'')}</textarea>`)}</div>
     <div class="mt32">${r.closed?`<button class="btn quiet" data-copy="daily">${IC.copy} Copy report again</button>`:`<button class="btn" data-closeday>${IC.copy} Close the day &amp; copy report</button>`}</div>
   </div>`;
   app.innerHTML=`<div class="view">${h}</div>`;
@@ -586,6 +588,7 @@ function rToday(){
 function updateLive(){
   if(view.tab!=='today')return;
   const k=view.day,ts=tasks(k),sc=scoreOf(k,rec(k)),left=ts.filter(x=>!x.done&&!x.miss).length,e=id=>document.getElementById(id);
+  if(e('sleft'))e('sleft').textContent=left+' left';
   if(e('hleft')){e('hleft').textContent=left;e('hlab').textContent=left===1?'task left':'tasks left';e('hscore').textContent=`Score ${sc.pct}% · aim 85%`;e('hbar').setAttribute('stroke-dashoffset',RING_C*(1-Math.max(sc.pct,1)/100))}
   ts.forEach(x=>{const row=app.querySelector(`[data-row="${x.id}"]`);if(!row)return;row.classList.toggle('done',x.done&&!x.miss);row.classList.toggle('miss',!!x.miss);const s=app.querySelector(`[data-s="${x.id}"]`);if(s)s.textContent=x.sub});
 }
