@@ -269,7 +269,7 @@ ck:w(`<path d="M4 76h76" ${F}/><rect x="14" y="64" width="46" height="10" rx="5"
 }})();
 const SUPPS=[['elec','Electrolyte'],['creat','Creatine'],['vitd','Vitamin D'],['mag','Magnesium']];
 const ELEC_DAYS=[1,3,6,0];
-const suppsFor=k=>SUPPS.filter(([f])=>{if(f!=='elec')return true;const p=DATE_PLAN[k];return p?!!(p.run||p.sport):ELEC_DAYS.includes(planDow(k))});
+const suppsFor=k=>SUPPS.filter(([f])=>{if(f!=='elec')return true;if(isP2(k))return false;const p=DATE_PLAN[k];return p?!!(p.run||p.sport):ELEC_DAYS.includes(planDow(k))});
 
 /* ---------- dates ---------- */
 const pad=n=>String(n).padStart(2,'0');
@@ -316,6 +316,7 @@ function load(){
   if(!S.monthly){S.monthly=JSON.parse(JSON.stringify(SEED_M))}
   if(!S.seeded3){const r=S.days['2026-09-22']=S.days['2026-09-22']||{};if(!(r.waist>0))r.waist=41.73;S.seeded3=true;save()}
   if(!S.seeded2){for(const k in SEED2){const r=S.days[k]=S.days[k]||{};if(!(r.w>0)){r.w=SEED2[k].w;r.bf=SEED2[k].bf}}S.seeded2=true;save()}
+  for(const k in S.days){const r=S.days[k];if(r.a1==='Run 3km+')r.a1='Run';if(r.a2==='Outdoor walk 30 min')r.a2='Outdoor walk'}
   if(!S.seeded){for(const k in SEED){S.days[k]=Object.assign({},SEED[k],S.days[k]||{})}S.seeded=true;save()}
 }
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Couldn’t save — storage full?')}}
@@ -336,7 +337,7 @@ const SKIP_R=['Injury','Illness','Planned rest','Other'];
 // Phase 2 checklist (28 Dec 2026 – 18 Feb 2027, until Australia)
 const PHASE2={from:'2026-12-28',to:'2027-02-18'};
 const isP2=k=>k>=PHASE2.from&&k<=PHASE2.to;
-const A1_T=['Gym','Run 3km+','Football','Other'],A2_T=['Outdoor walk 30 min','Other'],WALK='Outdoor walk 30 min';
+const A1_T=['Gym','Run','Football','Other'],A2_T=['Outdoor walk','Run','Football','Other'],WALK='Outdoor walk',OUTDOOR=['Run','Football'];
 const a1OK=r=>!!r.a1;
 const outOK=r=>(!!r.a1&&!!r.a1out)||(!!r.a2&&(r.a2===WALK||!!r.a2out));
 const a2OK=r=>!!r.a2&&outOK(r);
@@ -590,9 +591,9 @@ const app=document.getElementById('app');
 function tasks(k){
   const r=rec(k),p=planFor(k),rel=RELAX.has(k),L=[];
   if(isP2(k)){
-    L.push({id:'a1',cat:'activity',kind:'act',title:'Activity 1',sub:r.a1?r.a1+(r.a1out?' · outside':''):'Gym, run 3km+, football or similar',done:a1OK(r)});
+    L.push({id:'a1',cat:'activity',kind:'act',title:'Activity 1',sub:r.a1?r.a1+(r.a1out?' · outside':''):'Gym, run, football or similar',done:a1OK(r)});
     const need=r.a2&&!outOK(r);
-    L.push({id:'a2',cat:'activity',kind:'act',title:'Activity 2',sub:r.a2?(need?'One of the two must be outside':r.a2+(r.a2out&&r.a2!==WALK?' · outside':'')):'30-minute outdoor walk',done:a2OK(r)});
+    L.push({id:'a2',cat:'activity',kind:'act',title:'Activity 2',sub:r.a2?(need?'One of the two must be outside':r.a2+(r.a2out&&r.a2!==WALK?' · outside':'')):'Outdoor walk, run or football',done:a2OK(r)});
     L.push({id:'steps',cat:'activity',kind:'num',f:'steps',title:'Steps',sub:`Target ${thou(stepsT(k))}`,unit:'',mode:'numeric',done:(r.steps||0)>=stepsT(k)});
     L.push({id:'water',cat:'food',kind:'num',f:'water',title:'Water',sub:`Target ${T.water}L`,unit:'L',mode:'decimal',done:(r.water||0)>=T.water});
     const over=!rel&&r.kcal>T.kcal;
@@ -837,7 +838,7 @@ document.addEventListener('click',e=>{
   const el=e.target.closest('[data-tab],[data-nav],[data-t],[data-step],[data-allsupp],[data-copy],[data-range],[data-backup],[data-restore],[data-rate],[data-closeday],[data-skip],[data-unskip],[data-skipr],[data-zero],[data-jump],[data-act],[data-out]');if(!el)return;
   const ds=el.dataset;
   if(ds.tab)return go(ds.tab);
-  if(ds.act){const r=recW(view.day),f=ds.act;if(r[f]===ds.v){delete r[f];delete r[f+'out']}else{r[f]=ds.v;if(ds.v===WALK)delete r[f+'out']}save();reToday();return}
+  if(ds.act){const r=recW(view.day),f=ds.act;if(r[f]===ds.v){delete r[f];delete r[f+'out']}else{r[f]=ds.v;if(ds.v===WALK)delete r[f+'out'];else if(OUTDOOR.includes(ds.v))r[f+'out']=true}save();reToday();return}
   if(ds.out){const r=recW(view.day),f=ds.out+'out';r[f]=!r[f];save();reToday();return}
   if(ds.jump){const b=app.querySelector(`[data-row="${ds.jump}"]`);if(b){b.scrollIntoView({behavior:'smooth',block:'center'});const i=b.querySelector('input');if(i)setTimeout(()=>i.focus({preventScroll:true}),350)}return}
   if(ds.skip!==undefined){const p=planFor(view.day),r=rec(view.day);const fs=['run','gym'].filter(f=>p[f]&&!isSkip(r,f)&&!r[f]);
