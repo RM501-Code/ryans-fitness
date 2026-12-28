@@ -326,7 +326,7 @@ const recW=k=>S.days[k]||(S.days[k]={});
 /* ---------- scoring ---------- */
 function hasEve(r){
   if(!r)return false;
-  return ['steps','kcal','protein','water'].some(f=>r[f]>0)||['a1','a2','read','gym','run','sport','physio','skip','elec','creat','vitd','mag','zeroBroken','sleep','hunger'].some(f=>r[f])||r.alcohol>0||!!(r.notes&&r.notes.trim())||!!(r.pain&&Object.keys(r.pain).length)||!!(r.pxn&&Object.values(r.pxn).some(v=>v&&v.trim()));
+  return ['steps','kcal','protein','water'].some(f=>r[f]>0)||['a1','a2','read','spanish','gym','run','sport','physio','skip','elec','creat','vitd','mag','zeroBroken','sleep','hunger'].some(f=>r[f])||r.alcohol>0||!!(r.notes&&r.notes.trim())||!!(r.pain&&Object.keys(r.pain).length)||!!(r.pxn&&Object.values(r.pxn).some(v=>v&&v.trim()));
 }
 const zeroOK=r=>!r.zeroBroken&&!(r.alcohol>0);
 const suppOK=(k,r)=>suppsFor(k).every(([f])=>!!r[f]);
@@ -344,7 +344,7 @@ const a2OK=r=>!!r.a2&&outOK(r);
 const foodOK=(k,r)=>(RELAX.has(k)||(r.kcal>0&&r.kcal<=T.kcal))&&(r.protein||0)>=T.protein;
 function boxes(k,r){
   r=r||{};
-  if(isP2(k))return[['Activity 1',a1OK(r)],['Activity 2',a2OK(r)],['Steps',(r.steps||0)>=stepsT(k)],['Water',(r.water||0)>=T.water],['Food',foodOK(k,r)],['Reading',!!r.read]];
+  if(isP2(k))return[['Activity 1',a1OK(r)],['Activity 2',a2OK(r)],['Steps',(r.steps||0)>=stepsT(k)],['Water',(r.water||0)>=T.water],['Food',foodOK(k,r)],['Reading',!!r.read],['Spanish',!!r.spanish]];
   const p=planFor(k),rel=RELAX.has(k),b=[];
   if(activeSess(k,r).length)b.push(['Training',trainOK(k,r)]);
   b.push(['Steps',(r.steps||0)>=stepsT(k)]);
@@ -364,7 +364,8 @@ const STREAKS_OLD=[
 const STREAKS_P2=[
   {id:'a1',name:'Activity',app:k=>isP2(k),hit:(k,r)=>a1OK(r)},
   {id:'a2',name:'Outdoor',app:k=>isP2(k),hit:(k,r)=>a2OK(r)},
-  {id:'read',name:'Reading',app:k=>isP2(k),hit:(k,r)=>!!r.read}
+  {id:'read',name:'Reading',app:k=>isP2(k),hit:(k,r)=>!!r.read},
+  {id:'spanish',name:'Spanish',app:k=>isP2(k),hit:(k,r)=>!!r.spanish}
 ];
 const STREAKS=isP2(todayK())?STREAKS_P2:STREAKS_OLD;
 function streak(s){
@@ -437,6 +438,7 @@ function dailyReport2(k){
   L.push(`4. Water: ${r.water?r.water+'L':'not logged'} / ${T.water}L ${st((r.water||0)>=T.water)}`);
   L.push(`5. Food: ${rel?'calories relaxed':(r.kcal?thou(r.kcal):'—')+' / '+thou(T.kcal)+' kcal'} · ${r.protein?Math.round(r.protein)+'g':'—'} / ${T.protein}g protein ${st(foodOK(k,r))}`);
   L.push(`6. Reading: ${r.read?'10 pages':'not done'} ${st(!!r.read)}`);
+  L.push(`7. Spanish: ${r.spanish?'10 minutes':'not done'} ${st(!!r.spanish)}`);
   L.push(`Checklist: ${sc.h}/${sc.n} (${sc.pct}%)`);
   L.push('');
   L.push(`Alcohol: ${r.alcohol||0} drink${r.alcohol===1?'':'s'}`);
@@ -529,7 +531,7 @@ function weeklyReport(){
   const wp=pts('waist');if(wp.length){const a=wp[0],b=wp[wp.length-1],pv=wp[wp.length-2];L.push(`Waist: ${b.v}in (${fmtS(b.k)})${pv?` · ${sgn(b.v-pv.v,x=>x.toFixed(2))}in vs ${fmtS(pv.k)}${pv!==a?` · ${sgn(b.v-a.v,x=>x.toFixed(2))}in since ${fmtS(a.k)}`:''}`:''}`)}
   L.push('');
   if(isP2(end)){const lg=o.logged,cnt=n2=>lg.filter(k=>{const b=boxes(k,S.days[k]).find(x=>x[0]===n2);return b&&b[1]}).length;
-    L.push('Checklist: '+['Activity 1','Activity 2','Steps','Water','Food','Reading'].map(x=>`${x} ${cnt(x)}/${n}`).join(' · '));
+    L.push('Checklist: '+['Activity 1','Activity 2','Steps','Water','Food','Reading','Spanish'].map(x=>`${x} ${cnt(x)}/${n}`).join(' · '));
     L.push(`Steps: ${o.steps?'avg '+thou(o.steps):'—'} · Calories: ${o.kcal?'avg '+thou(o.kcal):'—'} · Protein: ${o.protein?'avg '+Math.round(o.protein)+'g':'—'} · Water: ${o.water?'avg '+f1(o.water)+'L':'—'}`);
     L.push(`Alcohol: ${o.alcohol} drink${o.alcohol===1?'':'s'}`);
     if(o.sleep)L.push(`Sleep: avg ${f1(o.sleep)}/5`);
@@ -599,6 +601,7 @@ function tasks(k){
     const over=!rel&&r.kcal>T.kcal;
     L.push({id:'food',cat:'food',kind:'food',title:'Food',sub:over?`Over by ${thou(r.kcal-T.kcal)} kcal`:(rel?'150g protein · calories relaxed today':'2,000 kcal and 150g protein, logged in MFP'),done:foodOK(k,r),miss:over});
     L.push({id:'read',cat:'mind',kind:'toggle',title:'Reading',sub:'10 pages of a book',done:!!r.read});
+    L.push({id:'spanish',cat:'mind',kind:'toggle',title:'Spanish',sub:'10 minutes',done:!!r.spanish});
     return L;
   }
   L.push({id:'weigh',cat:'body',kind:'weigh',title:'Morning weigh-in',sub:r.w?`${f1(r.w)}kg${r.bf?' · '+f1(r.bf)+'%':''}${r.waist?' · '+r.waist+'in':''}`:'Weight and body fat from Renpho',done:r.w>0});
@@ -642,6 +645,7 @@ const TI={
   supps:ICO('<rect x="3.5" y="9" width="17" height="7" rx="3.5" transform="rotate(-35 12 12.5)"/><path d="M9.2 8.6l4.1 5.9"/>'),
   zero:ICO('<circle cx="12" cy="12" r="8.5"/><path d="M6 6l12 12"/>'),
   walk:ICO('<circle cx="12" cy="12" r="3.5"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4"/>'),
+  talk:ICO('<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/>'),
   book:ICO('<path d="M4 5.5A1.5 1.5 0 015.5 4H11v16H5.5A1.5 1.5 0 014 18.5zM20 5.5A1.5 1.5 0 0018.5 4H13v16h5.5a1.5 1.5 0 001.5-1.5z"/>')
 };
 function tileData(k){
@@ -654,6 +658,7 @@ function tileData(k){
     const over=!rel&&r.kcal>T.kcal,kf=rel?.5:(r.kcal>0&&!over?.5:0);
     L.push({id:'food',ic:'kcal',l:'Food',f:foodOK(k,r)?1:kf+.5*c((r.protein||0)/T.protein),miss:over,v:r.protein?Math.round(r.protein)+'g':r.kcal?thou(r.kcal):'—'});
     L.push({id:'read',ic:'book',l:'Reading',f:r.read?1:0,v:r.read?'10 pages':'—'});
+    L.push({id:'spanish',ic:'talk',l:'Spanish',f:r.spanish?1:0,v:r.spanish?'10 min':'—'});
     return L;
   }
   L.push({id:'weigh',ic:'weigh',l:'Weigh-in',f:r.w>0?1:0,v:r.w>0?f1(r.w):'—'});
@@ -675,7 +680,7 @@ function rToday(){
   const P2=isP2(k),canSkip=!P2&&['run','gym'].some(f=>p[f]&&!isSkip(r,f)&&!r[f]);
   let h=hero(`<div class="hact"><button class="gbtn" data-nav="-1" aria-label="Previous day">${IC.chev}</button><button class="gbtn" data-nav="1" aria-label="Next day" ${isT?'disabled':''}>${IC.chevR}</button></div>
     <div class="htop"><h1 class="htitle">${isT?'Today':fmtD(k)}</h1><div class="hmeta num" id="hmeta">${hmeta(k,todo.length,sc.pct)}</div></div>
-    <div class="tiles ${P2?'six':''}" id="tiles">${tilesHTML(k)}</div>
+    <div class="tiles ${tileData(k).length===6?'six':''}" id="tiles">${tilesHTML(k)}</div>
     <div class="chips"><span class="chip">${P2?'Until Australia · '+diffD(k,'2027-02-19')+' days':esc(planName(k))}</span>${rel?'<span class="chip">Relaxed day</span>':''}${r.closed?'<span class="chip">Day closed</span>':''}${!isT?'<button class="chip" data-nav="today">Back to today</button>':''}</div>
     ${p.note&&!P2?`<div class="hnote">${esc(p.note)}</div>`:''}`);
   const CATS=[['body','Body'],['activity','Activity'],['food','Food &amp; drink'],['supps','Supplements'],['mind','Mind']];
