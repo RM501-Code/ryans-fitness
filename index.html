@@ -431,6 +431,7 @@ function dailyReport2(k){
   L.push(`Morning Weight: ${r.w?f1(r.w)+'kg':'not logged'}`);
   L.push(`Morning Body Fat: ${r.bf?f1(r.bf)+'%':'not logged'}`);
   if(r.waist||pd(k).getDay()===1){const lw=pts('waist').filter(x=>x.k<k).pop();L.push(`Waist: ${r.waist?r.waist+'in'+(lw?` (${sgn(r.waist-lw.v,x=>x.toFixed(2))}in vs ${fmtS(lw.k)})`:''):'not logged'}`)}
+  {const ls=pts('stomach').filter(x=>x.k<k).pop(),a7=avgAt(k,'stomach');L.push(`Stomach: ${r.stomach?r.stomach+'in'+(ls?` (${sgn(r.stomach-ls.v,x=>x.toFixed(2))}in vs ${fmtS(ls.k)})`:''):'not logged'}${a7!=null?` · 7-day avg ${a7.toFixed(2)}in`:''}`)}
   L.push('');
   L.push(`1. Weigh-in: ${r.w?f1(r.w)+'kg'+(r.bf?' · '+f1(r.bf)+'%':''):'not logged'} ${st(r.w>0)}`);
   L.push(`2. Activity 1: ${r.a1?r.a1+(r.a1out?' (outside)':''):'not done'} ${st(a1OK(r))}`);
@@ -529,6 +530,7 @@ function weeklyReport(){
   L.push(`Weight (7-day avg): ${o.w!=null?f1(o.w)+'kg':'no weigh-ins'}${o.w!=null&&o.wPrev!=null?` (${sgn(o.w-o.wPrev)}kg vs last week)`:''}`);
   L.push(`Body fat (7-day avg): ${o.bf!=null?f1(o.bf)+'%':'—'}${o.bf!=null&&o.bfPrev!=null?` (${sgn(o.bf-o.bfPrev)} vs last week)`:''}`);
   const tr=trend();if(tr)L.push(`Trend: ${sgn(tr.r,f2)}kg/wk (${tr.src})${tooFast()?' – faster than 1kg/wk, muscle-loss risk':''}`);
+  {const sa=avgAt(end,'stomach'),sp=avgAt(addD(end,-7),'stomach');if(sa!=null)L.push(`Stomach (7-day avg): ${sa.toFixed(2)}in${sp!=null?` (${sgn(sa-sp,x=>x.toFixed(2))}in vs last week)`:''}`)}
   const wp=pts('waist');if(wp.length){const a=wp[0],b=wp[wp.length-1],pv=wp[wp.length-2];L.push(`Waist: ${b.v}in (${fmtS(b.k)})${pv?` · ${sgn(b.v-pv.v,x=>x.toFixed(2))}in vs ${fmtS(pv.k)}${pv!==a?` · ${sgn(b.v-a.v,x=>x.toFixed(2))}in since ${fmtS(a.k)}`:''}`:''}`)}
   L.push('');
   if(isP2(end)){const lg=o.logged,cnt=n2=>lg.filter(k=>{const b=boxes(k,S.days[k]).find(x=>x[0]===n2);return b&&b[1]}).length;
@@ -594,7 +596,7 @@ const app=document.getElementById('app');
 function tasks(k){
   const r=rec(k),p=planFor(k),rel=RELAX.has(k),L=[];
   if(isP2(k)){
-    L.push({id:'weigh',cat:'body',kind:'weigh',title:'Morning weigh-in',sub:r.w?`${f1(r.w)}kg${r.bf?' · '+f1(r.bf)+'%':''}${r.waist?' · '+r.waist+'in':''}`:'Weight and body fat from Renpho',done:r.w>0});
+    L.push({id:'weigh',cat:'body',kind:'weigh',title:'Morning weigh-in',sub:r.w?`${f1(r.w)}kg${r.bf?' · '+f1(r.bf)+'%':''}${r.stomach?' · stomach '+r.stomach+'in':''}`:'Weight and body fat from Renpho',done:r.w>0});
     L.push({id:'a1',cat:'activity',kind:'act',title:'Activity 1',sub:r.a1?r.a1+(r.a1out?' · outside':''):'Gym, run, football or similar',done:a1OK(r)});
     const need=r.a2&&!outOK(r);
     L.push({id:'a2',cat:'activity',kind:'act',title:'Activity 2',sub:r.a2?(need?'One of the two must be outside':r.a2+(r.a2out&&r.a2!==WALK?' · outside':'')):'Outdoor walk, run or football',done:a2OK(r)});
@@ -606,7 +608,7 @@ function tasks(k){
     L.push({id:'spanish',cat:'mind',kind:'toggle',title:'Spanish',sub:'10 minutes',done:!!r.spanish});
     return L;
   }
-  L.push({id:'weigh',cat:'body',kind:'weigh',title:'Morning weigh-in',sub:r.w?`${f1(r.w)}kg${r.bf?' · '+f1(r.bf)+'%':''}${r.waist?' · '+r.waist+'in':''}`:'Weight and body fat from Renpho',done:r.w>0});
+  L.push({id:'weigh',cat:'body',kind:'weigh',title:'Morning weigh-in',sub:r.w?`${f1(r.w)}kg${r.bf?' · '+f1(r.bf)+'%':''}${r.stomach?' · stomach '+r.stomach+'in':''}`:'Weight and body fat from Renpho',done:r.w>0});
   ['run','gym'].forEach(f=>{if(!p[f])return;
     if(isSkip(r,f))L.push({id:f,cat:'activity',kind:'skipped',title:p[f],sub:`Skipped · ${r.skip[f]} · not scored`,done:true});
     else L.push({id:f,cat:'activity',kind:'toggle',title:p[f],sub:f==='run'?'Run':'Gym · RepCount',done:!!r[f]})});
@@ -628,7 +630,7 @@ function itemHTML(t,k){
   if(t.kind==='food'){const nv=(f,l,u,ph)=>{const v=r[f];return `<label><span class="lbl">${l}</span><span class="ent"><input data-f="${f}" inputmode="numeric" enterkeyhint="done" autocomplete="off" placeholder="${ph}" value="${v>0?v:''}"><span class="u">${u}</span></span></label>`};return `<div class="${cls}" data-row="food">${head}</div><div class="weigh">${nv('kcal','Calories','kcal','0')}${nv('protein','Protein','g','0')}</div></div>`}
   if(t.kind==='skipped')return `<div class="${cls}" data-row="${t.id}">${head}<button class="textbtn" data-unskip="${t.id}">Undo</button></div></div>`;
   if(t.kind==='num')return `<label class="${cls}" data-row="${t.id}">${head}</div><span class="ent big"><input data-f="${t.f}" inputmode="${t.mode}" enterkeyhint="done" autocomplete="off" placeholder="0" value="${r[t.f]>0?r[t.f]:''}" aria-label="${t.title}">${t.unit?`<span class="u">${t.unit}</span>`:''}</span></label>`;
-  if(t.kind==='weigh'){const mon=pd(k).getDay()===1||r.waist;return `<div class="${cls}" data-row="${t.id}">${head}</div><div class="weigh">${entL('w','Weight','kg')}${entL('bf','Body fat','%')}${mon?entL('waist','Waist · Monday','in'):''}</div></div>`}
+  if(t.kind==='weigh'){const mon=pd(k).getDay()===1||r.waist;return `<div class="${cls}" data-row="${t.id}">${head}</div><div class="weigh">${entL('w','Weight','kg')}${entL('bf','Body fat','%')}${entL('stomach','Stomach','in')}${mon?entL('waist','Waist · Monday','in'):''}</div></div>`}
   if(t.kind==='supps')return `<div class="${cls}" data-row="${t.id}">${head}<button class="textbtn" data-allsupp>${suppOK(k,r)?'Clear':'All taken'}</button></div><div class="sub">${suppsFor(k).map(([f,n])=>`<button class="pill ${r[f]?'on':''}" data-t="${f}">${n}</button>`).join('')}</div></div>`;
   if(t.kind==='zero')return `<div class="${cls}" data-row="${t.id}">${head}</div><div class="sub"><button class="pill ${t.done?'on':''}" data-zero="ok">Intact</button><button class="pill ${t.miss?'on':''}" data-zero="broken">Broken</button>${r.zeroBroken?`<input class="txt" data-f="zeroWhat" data-text placeholder="What was it?" value="${esc(r.zeroWhat||'')}">`:''}</div></div>`;
   return '';
@@ -767,6 +769,7 @@ function rTrends(){
     <div class="card pad"><div class="chart" id="cW"></div></div>
     <div class="sec"><h2>Body fat</h2><span class="r">Renpho reads high</span></div>
     <div class="card pad"><div class="chead"><div><div class="v">${current('bf')!=null?f1(current('bf')):'—'}<small>%</small></div><div class="l">7-day avg</div></div></div><div class="chart" id="cB"></div></div>`;
+  {const sp=pts('stomach'),sa=current('stomach');if(sp.length)h+=`<div class="sec"><h2>Stomach</h2><span class="r">Daily · line 7-day avg</span></div><div class="card pad"><div class="chead"><div><div class="v">${sa!=null?sa.toFixed(2):'—'}<small>in</small></div><div class="l">7-day avg${sp.length>1?' · '+sgn(sp[sp.length-1].v-sp[0].v,x=>x.toFixed(2))+'in since '+fmtS(sp[0].k):''}</div></div></div><div class="chart" id="cSt"></div></div>`}
   if(wp.length)h+=`<div class="sec"><h2>Waist</h2><span class="r">Mondays</span></div><div class="card pad"><div class="chead"><div><div class="v">${wp[wp.length-1].v}<small>in</small></div><div class="l">${wp.length>1?sgn(wp[wp.length-1].v-wp[0].v,x=>x.toFixed(2))+'in since '+fmtS(wp[0].k):'Baseline'}</div></div></div><div class="chart" id="cWa"></div></div>`;
   h+=`</div>`;
   app.innerHTML=`<div class="view">${h}</div>`;
@@ -776,6 +779,7 @@ function drawAll(){
   const c=id=>document.getElementById(id);
   if(c('cW'))drawChart(c('cW'),'w','var(--accText)','kg',nextWeightGoal());
   if(c('cB'))drawChart(c('cB'),'bf','var(--accText)','%',null);
+  if(c('cSt'))drawChart(c('cSt'),'stomach','var(--accText)','in',null);
   if(c('cWa'))drawChart(c('cWa'),'waist','var(--accText)','in',null,true);
 }
 
@@ -797,7 +801,7 @@ function drawChart(el,f,col,unit,goal,raw){
   const Y=v=>pt+(1-(v-lo)/(hi-lo))*(H-pt-pb);
   let s=`<svg viewBox="0 0 ${W} ${H}" height="${H}">`;
   for(let v=lo;v<=hi+1e-9;v+=stepv){s+=`<line class="gl" x1="${pl}" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}"/><text class="ax" x="${W-pr+6}" y="${Y(v)+4}">${stepv<1?v.toFixed(1):Math.round(v)}</text>`}
-  const ticks=4;for(let i=0;i<ticks;i++){const k=addD(start,Math.round(span*i/(ticks-1)));const x=X(k);s+=`<text class="ax" x="${x}" y="${H-6}" text-anchor="${i===0?'start':i===ticks-1?'end':'middle'}">${fmtS(k)}</text>`}
+  const ticks=Math.min(4,span+1);for(let i=0;i<ticks;i++){const k=addD(start,Math.round(span*i/(ticks-1)));const x=X(k);s+=`<text class="ax" x="${x}" y="${H-6}" text-anchor="${i===0?'start':i===ticks-1?'end':'middle'}">${fmtS(k)}</text>`}
   if(goal&&f==='w'&&goal.w>=lo&&goal.w<=hi){s+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(goal.w)}" y2="${Y(goal.w)}" stroke="var(--text2)" stroke-width="1.5" stroke-dasharray="4 4"/><text class="ax" x="${pl+4}" y="${Y(goal.w)-6}" style="font-weight:600">${goal.w}kg · ${fmtS(goal.d)}</text>`}
   data.forEach(p=>{s+=`<circle cx="${X(p.k)}" cy="${Y(p.v)}" r="${raw?5:4}" fill="${col}" fill-opacity="${raw?1:.35}"/>`});
   let d='',pen=false;avg.forEach(a=>{if(!a){pen=false;return}d+=(pen?'L':'M')+X(a.k).toFixed(1)+' '+Y(a.v).toFixed(1);pen=true});
